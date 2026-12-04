@@ -10,7 +10,7 @@ function randomStoreCode(): string {
 }
 
 test.describe("Configure a new store end-to-end (007-admin-console, US2)", () => {
-  test("Super Admin creates a store, activates it, and it's usable for ticket intake", async ({ page }) => {
+  test("Super Admin creates a store, it is active straight away and usable for ticket intake", async ({ page }) => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(process.env.E2E_SUPER_ADMIN_EMAIL ?? "admin@example.com");
     await page.getByLabel("Password", { exact: true }).fill(process.env.E2E_SUPER_ADMIN_PASSWORD ?? "SuperSecret123!");
@@ -31,13 +31,12 @@ test.describe("Configure a new store end-to-end (007-admin-console, US2)", () =>
 
     const storeRow = page.locator("tbody tr", { hasText: storeName });
     await expect(storeRow).toBeVisible();
-    await expect(storeRow).toContainText("Inactive");
-
-    await storeRow.getByRole("button", { name: "Activate" }).click();
+    // Active as soon as it's created — no separate Activate step.
     await expect(storeRow).toContainText("Active");
     await expect(storeRow).not.toContainText("Inactive");
+    await expect(storeRow.getByRole("button", { name: "Deactivate" })).toBeVisible();
 
-    // Now usable at intake.
+    // Usable at intake straight away.
     await page.goto("/tickets/new");
     await expect(page.getByLabel("Store")).toContainText(storeName);
   });

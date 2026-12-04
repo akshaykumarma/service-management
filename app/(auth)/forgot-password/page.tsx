@@ -52,6 +52,9 @@ export default function ForgotPasswordPage() {
         </button>
       </form>
       {message && <p role="status">{message}</p>}
+      <p>
+        <a href="/login">← Back to login</a>
+      </p>
     </main>
   );
 }

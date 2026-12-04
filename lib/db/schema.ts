@@ -57,11 +57,8 @@ export const stores = pgTable("stores", {
   phone: text("phone"),
   address: text("address"),
   primaryContact: text("primary_contact"),
-  // Contract/quickstart.md's demonstrated behavior (POST always creates active:false,
-  // requiring an explicit PATCH to activate once whatsappNumber validates) — data-model.md
-  // says "default true" for this column, which contradicts both; resolved in favor of the
-  // contract + quickstart, which agree with each other and are backed by an executable
-  // scenario, flagged here rather than silently picked.
+  // New stores are created active (lib/admin/stores.ts createStore sets it explicitly,
+  // per owner feedback); this column default only matters for rows inserted elsewhere.
   active: boolean("active").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
