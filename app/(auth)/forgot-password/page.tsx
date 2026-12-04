@@ -16,8 +16,14 @@ export default function ForgotPasswordPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ email }),
       });
-      const body = await res.json();
-      setMessage(body.message);
+      const body = await res.json().catch(() => null);
+      setMessage(
+        res.ok && body?.message
+          ? body.message
+          : (body?.error?.message ?? "Something went wrong. Please try again in a moment."),
+      );
+    } catch {
+      setMessage("Couldn't reach the server. Check your connection and try again.");
     } finally {
       setSubmitting(false);
     }
