@@ -55,6 +55,9 @@ export default function ResetPasswordPage({ params }: { params: { token: string 
           Reset password
         </button>
       </form>
+      <p>
+        <a href="/login">← Back to login</a>
+      </p>
     </main>
   );
 }

@@ -73,10 +73,10 @@ export async function createStore(input: {
       phone: input.phone.trim(),
       whatsappNumber: input.whatsappNumber,
       taxRate: input.taxRate.toFixed(2),
-      // contracts/admin-console-api.md + quickstart.md Scenario 2: always created
-      // inactive, regardless of whether whatsappNumber already validates — activation
-      // is always its own explicit step.
-      active: false,
+      // Owner feedback (2026-12): a new store is active as soon as it is created — every
+      // required field, the WhatsApp number included, has already been validated above.
+      // It can still be deactivated from the Stores page.
+      active: true,
     })
     .returning();
 

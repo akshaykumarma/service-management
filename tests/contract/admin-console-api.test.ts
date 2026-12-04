@@ -144,7 +144,7 @@ describe("POST/PATCH /api/admin/machine-models", () => {
 describe("POST/PATCH /api/admin/stores", () => {
   beforeEach(resetDb);
 
-  it("201s and creates a store as inactive by default", async () => {
+  it("201s and creates a store as active by default", async () => {
     const cookie = await superAdminCookie();
     const res = await storesPOST(
       jsonRequest("/api/admin/stores", {
@@ -163,7 +163,7 @@ describe("POST/PATCH /api/admin/stores", () => {
     );
     expect(res.status).toBe(201);
     const body = await res.json();
-    expect(body.store.active).toBe(false);
+    expect(body.store.active).toBe(true);
   });
 
   it("201s creating a store with no taxRate at all, defaulting to 0 (tax is now set per-ticket)", async () => {
