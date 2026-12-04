@@ -53,6 +53,19 @@ describe("Self-service password reset (User Story 3)", () => {
     expect(newLogin.status).toBe(200);
   });
 
+  it("still returns the generic 200 when the reset email can't be sent (e.g. SMTP not configured)", async () => {
+    const user = await createUser({ email: "nomail@example.com" });
+    vi.mocked(sendPasswordResetEmail).mockRejectedValueOnce(new Error("connect ECONNREFUSED 127.0.0.1:587"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await requestPOST(jsonRequest("/api/auth/password-reset/request", { method: "POST", body: { email: user.email } }));
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).message).toMatch(/if that email is registered/i);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("[password-reset]"), "connect ECONNREFUSED 127.0.0.1:587");
+    errorSpy.mockRestore();
+  });
+
   it("returns the identical response whether or not the email is registered (non-enumeration, FR-010)", async () => {
     const known = await createUser({ email: "known@example.com" });
 

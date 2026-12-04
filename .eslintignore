@@ -6,3 +6,5 @@ dist/
 coverage/
 playwright-report/
 test-results/
+# Static design previews (bundled preview scripts, not app code)
+design/

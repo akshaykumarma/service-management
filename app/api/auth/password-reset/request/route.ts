@@ -23,7 +23,18 @@ export async function POST(request: NextRequest) {
       const token = await createPasswordResetToken(user.id);
       const baseUrl = process.env.APP_BASE_URL ?? "http://localhost:3000";
       const resetUrl = `${baseUrl}/reset-password/${token}`;
-      await sendPasswordResetEmail(user.email, resetUrl);
+      try {
+        await sendPasswordResetEmail(user.email, resetUrl);
+      } catch (err) {
+        // A mail failure (most often: SMTP not configured on the server) must not change
+        // the response — an error only for registered emails would reveal which emails
+        // exist (FR-010), and the page would just appear to do nothing. Log it for the
+        // operator instead.
+        console.error(
+          `[password-reset] could not send the reset email${process.env.SMTP_HOST ? "" : " (SMTP_HOST is not set)"}:`,
+          err instanceof Error ? err.message : err,
+        );
+      }
     }
   }
 
