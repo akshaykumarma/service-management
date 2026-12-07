@@ -5,6 +5,7 @@ import { calculateBill } from "@/lib/billing/bill-calculation";
 import { renderTemplate, getApprovedTemplateBody } from "@/lib/whatsapp/templates";
 import { getBoss } from "@/lib/jobs/boss";
 import { SEND_WHATSAPP_MESSAGE_QUEUE, type SendWhatsAppMessageJobData } from "@/jobs/send-whatsapp-message";
+import { isWhatsAppMessageEnabled } from "@/lib/whatsapp/enabled-messages";
 
 /**
  * "First reached Completed" read from the append-only status_history — the third
@@ -28,6 +29,7 @@ async function isFirstCompletion(ticketId: string): Promise<boolean> {
  * no second message on a later re-Completed transition after a backward move).
  */
 export async function triggerCompletionNotification(ticketId: string): Promise<void> {
+  if (!isWhatsAppMessageEnabled("completion")) return;
   if (!(await isFirstCompletion(ticketId))) return;
 
   const [ticket] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);

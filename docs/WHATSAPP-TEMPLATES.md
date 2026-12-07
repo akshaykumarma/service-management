@@ -8,6 +8,10 @@ The `{{1}}`, `{{2}}`, … numbers must stay in the order shown: the app fills th
 order (`lib/whatsapp/meta.ts`). Meta asks for a sample value for each number — use the
 samples given. Approval usually takes minutes, sometimes up to a day.
 
+- **Which ones you need:** by default the app sends only the delivery OTP (#3 below) — every
+  WhatsApp message is charged. To send others too, list them in `.env`, e.g.
+  `WHATSAPP_MESSAGES=otp,ticket_created,completion` (or `WHATSAPP_MESSAGES=all`), restart the
+  app, and create those templates.
 - **Language:** English (`en`). If you choose "English (US)" instead, set
   `WHATSAPP_TEMPLATE_LANGUAGE=en_US` in `.env`.
 - **Different name?** If Meta makes you rename a template, tell the app with
@@ -60,10 +64,10 @@ itself — you only choose the options:
 
 - Code delivery: **Copy code**
 - Tick **Add security recommendation** ("For your security, do not share this code.")
-- Tick **Add expiry time for the code**: **10 minutes**
+- **Don't** tick **Add expiry time for the code**: the code is valid for **48 hours**, and Meta's
+  expiry option only goes up to 90 minutes.
 
-(It reads: "*123456* is your verification code. For your security, do not share this code.
-This code expires in 10 minutes.")
+(It reads: "*123456* is your verification code. For your security, do not share this code.")
 
 ## 4. `service_invoice` — Utility
 

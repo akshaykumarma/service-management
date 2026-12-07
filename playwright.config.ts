@@ -24,5 +24,7 @@ export default defineConfig({
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Exercise every WhatsApp message type, not just the production default (OTP only).
+    env: { WHATSAPP_MESSAGES: process.env.WHATSAPP_MESSAGES ?? "all" },
   },
 });
