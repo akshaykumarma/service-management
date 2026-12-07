@@ -5,6 +5,7 @@ import { formatBusinessDate, formatDate } from "@/lib/format/date";
 import { renderTemplate, getApprovedTemplateBody, NOT_GIVEN } from "@/lib/whatsapp/templates";
 import { getBoss } from "@/lib/jobs/boss";
 import { SEND_WHATSAPP_MESSAGE_QUEUE, type SendWhatsAppMessageJobData } from "@/jobs/send-whatsapp-message";
+import { isWhatsAppMessageEnabled } from "@/lib/whatsapp/enabled-messages";
 
 /**
  * Post-v1 product feedback: when a service ticket is created, the customer gets a
@@ -12,6 +13,7 @@ import { SEND_WHATSAPP_MESSAGE_QUEUE, type SendWhatsAppMessageJobData } from "@/
  * `notifications` record as the completion message (lib/notifications/send-completion.ts).
  */
 export async function triggerTicketCreatedNotification(ticket: typeof tickets.$inferSelect): Promise<void> {
+  if (!isWhatsAppMessageEnabled("ticket_created")) return;
   const [store] = await db.select().from(stores).where(eq(stores.id, ticket.storeId)).limit(1);
 
   const templateParams = {

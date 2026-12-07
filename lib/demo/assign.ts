@@ -6,6 +6,7 @@ import { getBoss } from "@/lib/jobs/boss";
 import { formatDate } from "@/lib/format/date";
 import { shortUrlFor } from "@/lib/demo/short-code";
 import { SEND_WHATSAPP_MESSAGE_QUEUE, type SendWhatsAppMessageJobData } from "@/jobs/send-whatsapp-message";
+import { isWhatsAppMessageEnabled } from "@/lib/whatsapp/enabled-messages";
 
 type DemoTicket = typeof demoTickets.$inferSelect;
 export type WhatsAppOutcome = "queued" | "no_phone" | "not_sent";
@@ -80,6 +81,8 @@ export async function assignDemoTechnician(
   });
 
   if (!technician) return { ticket: updated, whatsapp: "not_sent" };
+  // Technician messages are switched off by default to save cost (WHATSAPP_MESSAGES).
+  if (!isWhatsAppMessageEnabled("demo_assignment")) return { ticket: updated, whatsapp: "not_sent" };
   if (!technician.phone) return { ticket: updated, whatsapp: "no_phone" };
 
   const content = demoAssignmentMessage(updated, technician.name);

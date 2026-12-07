@@ -105,7 +105,7 @@ export const DEFAULT_TEMPLATE_BODY: Record<TemplateType, string> = {
     "",
     "Thank you for choosing {{store_name}}! Questions? Call {{store_phone}}.",
   ].join("\n"),
-  otp: "Your delivery verification code for Ticket {{ticket_id}} is {{otp_code}}. Valid for 10 minutes. Do not share this code.",
+  otp: "Your delivery verification code for Ticket {{ticket_id}} is {{otp_code}}. Valid for 48 hours. Do not share this code.",
 };
 
 /** Fills every placeholder for a Super Admin test-send preview, since it isn't tied to a real ticket. */

@@ -4,6 +4,7 @@ import { tickets } from "@/lib/db/schema";
 import { getOrCreateInvoiceToken, invoiceUrlFor } from "@/lib/billing/invoice";
 import { getBoss } from "@/lib/jobs/boss";
 import { SEND_WHATSAPP_MESSAGE_QUEUE, type SendWhatsAppMessageJobData } from "@/jobs/send-whatsapp-message";
+import { isWhatsAppMessageEnabled } from "@/lib/whatsapp/enabled-messages";
 
 /** Same "first transition only" pattern as send-completion.ts's isFirstCompletion. */
 async function isFirstDelivery(ticketId: string): Promise<boolean> {
@@ -27,6 +28,7 @@ async function isFirstDelivery(ticketId: string): Promise<boolean> {
  * untouched rather than widened for this one caller.
  */
 export async function triggerInvoiceNotification(ticketId: string): Promise<void> {
+  if (!isWhatsAppMessageEnabled("invoice")) return;
   if (!(await isFirstDelivery(ticketId))) return;
 
   const [ticket] = await db.select().from(tickets).where(eq(tickets.id, ticketId)).limit(1);

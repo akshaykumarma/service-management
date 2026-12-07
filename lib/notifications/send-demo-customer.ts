@@ -6,6 +6,7 @@ import { getOrCreateDemoInvoiceToken, invoiceUrlFor } from "@/lib/billing/invoic
 import { renderTemplate, getApprovedTemplateBody, NOT_GIVEN } from "@/lib/whatsapp/templates";
 import { getBoss } from "@/lib/jobs/boss";
 import { SEND_WHATSAPP_MESSAGE_QUEUE, type SendWhatsAppMessageJobData } from "@/jobs/send-whatsapp-message";
+import { isWhatsAppMessageEnabled } from "@/lib/whatsapp/enabled-messages";
 
 type DemoTicket = typeof demoTickets.$inferSelect;
 
@@ -20,6 +21,7 @@ async function enqueueDemoCustomerMessage(
   type: "demo_created" | "demo_completed",
   extra: Record<string, string> = {},
 ): Promise<void> {
+  if (!isWhatsAppMessageEnabled(type)) return;
   const [store] = await db.select().from(stores).where(eq(stores.id, ticket.storeId)).limit(1);
   const templateParams = {
     customer_name: ticket.customerName,

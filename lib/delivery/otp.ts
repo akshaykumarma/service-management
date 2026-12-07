@@ -3,7 +3,10 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { otpVerifications } from "@/lib/db/schema";
 
-const OTP_VALIDITY_MS = 10 * 60 * 1000; // FR-008
+// Owner decision (2026-12): the code is the only WhatsApp message by default, sent when
+// delivery starts, and stays valid for 48 hours so the customer can collect any time in
+// that window (was 10 minutes, FR-008).
+const OTP_VALIDITY_MS = 48 * 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000; // FR-009
 const MAX_FAILED_ATTEMPTS = 3; // FR-012
 

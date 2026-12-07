@@ -3,7 +3,7 @@ import type { PgBoss } from "pg-boss";
 import { db } from "@/lib/db/client";
 
 export const SWEEP_OTP_TIMEOUTS_QUEUE = "sweep-otp-timeouts";
-const SWEEP_CRON = "* * * * *"; // every minute — fine-grained enough against a 10-minute expiry
+const SWEEP_CRON = "* * * * *"; // every minute
 
 /**
  * FR-023: locks an attempt whose current code (or its one resend, whichever is latest —
