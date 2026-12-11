@@ -37,6 +37,9 @@ export async function GET(request: NextRequest) {
   const scope = caller.role === "super_admin" ? "all" : await getScopedStoreIds(caller);
   const visible = rows.filter((u) => {
     if (scope === "all") return true;
+    // An Admin also sees their own account (read-only on the Team page — the edit and
+    // reset-password routes still only let an Admin manage SMs/Technicians).
+    if (u.id === caller.id) return true;
     if (u.role !== "service_manager" && u.role !== "technician") return false;
     return (storeIdsByUser.get(u.id) ?? []).some((id) => scope.includes(id));
   });

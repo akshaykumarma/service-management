@@ -483,10 +483,11 @@ describe("GET /api/auth/users", () => {
     expect(body.users.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("restricts an Admin to Store Service Managers within their own stores", async () => {
+  it("restricts an Admin to Store Service Managers within their own stores, plus their own account", async () => {
     const storeA = await createStore();
     const storeB = await createStore();
     const admin = await createUser({ role: "admin", storeIds: [storeA.id], password: "Correct123!" });
+    const otherAdmin = await createUser({ role: "admin", storeIds: [storeA.id] });
     const inScopeSm = await createUser({ role: "service_manager", storeIds: [storeA.id] });
     const outOfScopeSm = await createUser({ role: "service_manager", storeIds: [storeB.id] });
     const cookie = await loginAs(admin.email, "Correct123!");
@@ -496,7 +497,8 @@ describe("GET /api/auth/users", () => {
     const ids = (await res.json()).users.map((u: { id: string }) => u.id);
     expect(ids).toContain(inScopeSm.id);
     expect(ids).not.toContain(outOfScopeSm.id);
-    expect(ids).not.toContain(admin.id);
+    expect(ids).toContain(admin.id);
+    expect(ids).not.toContain(otherAdmin.id);
   });
 });
 

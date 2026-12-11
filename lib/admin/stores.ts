@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { stores } from "@/lib/db/schema";
+import { stores, userStores, users } from "@/lib/db/schema";
 
 export type StoreError =
   | "invalid_tax_rate"
@@ -63,22 +63,35 @@ export async function createStore(input: {
   const existingCode = await db.select().from(stores).where(eq(stores.storeCode, normalizedStoreCode)).limit(1);
   if (existingCode.length > 0) return { error: "store_code_already_registered" };
 
-  const [store] = await db
-    .insert(stores)
-    .values({
-      name: input.name,
-      storeCode: normalizedStoreCode,
-      address: input.address,
-      primaryContact: input.primaryContact,
-      phone: input.phone.trim(),
-      whatsappNumber: input.whatsappNumber,
-      taxRate: input.taxRate.toFixed(2),
-      // Owner feedback (2026-12): a new store is active as soon as it is created — every
-      // required field, the WhatsApp number included, has already been validated above.
-      // It can still be deactivated from the Stores page.
-      active: true,
-    })
-    .returning();
+  const store = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(stores)
+      .values({
+        name: input.name,
+        storeCode: normalizedStoreCode,
+        address: input.address,
+        primaryContact: input.primaryContact,
+        phone: input.phone.trim(),
+        whatsappNumber: input.whatsappNumber,
+        taxRate: input.taxRate.toFixed(2),
+        // Owner feedback (2026-12): a new store is active as soon as it is created — every
+        // required field, the WhatsApp number included, has already been validated above.
+        // It can still be deactivated from the Stores page.
+        active: true,
+      })
+      .returning();
+
+    // Owner decision (2026-12): every Admin gets access to a new store as soon as it is
+    // created (migration 0022 gave existing Admins every existing store).
+    const admins = await tx.select({ id: users.id }).from(users).where(eq(users.role, "admin"));
+    if (admins.length > 0) {
+      await tx
+        .insert(userStores)
+        .values(admins.map((a) => ({ userId: a.id, storeId: created.id })))
+        .onConflictDoNothing();
+    }
+    return created;
+  });
 
   return { store };
 }

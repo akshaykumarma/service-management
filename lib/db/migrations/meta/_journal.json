@@ -155,6 +155,13 @@
       "when": 1792238314734,
       "tag": "0021_aberrant_alice",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796992948788,
+      "tag": "0022_admins_get_every_store",
+      "breakpoints": true
     }
   ]
 }
