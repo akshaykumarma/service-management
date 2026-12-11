@@ -1,6 +1,15 @@
-import { eq } from "drizzle-orm";
+import { and, count, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { stores, userStores, users } from "@/lib/db/schema";
+import {
+  demoTicketNumberCounters,
+  demoTickets,
+  stores,
+  ticketNumberCounters,
+  tickets,
+  userStores,
+  users,
+} from "@/lib/db/schema";
+import { writeAuditLog } from "@/lib/auth/audit";
 
 export type StoreError =
   | "invalid_tax_rate"
@@ -152,4 +161,53 @@ export async function updateStore(
 
 export async function listStores() {
   return db.select().from(stores);
+}
+
+export type DeleteStoreResult =
+  | { ok: true }
+  | { error: "not_found" }
+  | { error: "store_has_tickets"; serviceTickets: number; demoTickets: number }
+  | { error: "store_has_staff"; staff: number };
+
+/**
+ * Owner request (2026-12): an Admin or Super Admin can remove a store. Only a store with
+ * no history can go — its service/demo tickets (and their bills, invoices and audit trail)
+ * must never be deleted, and a Service Manager/Technician must always have a store — so a
+ * store that has either is refused, and can be deactivated instead. Admin assignments go
+ * with it (user_stores cascades).
+ */
+export async function deleteStore(id: string, actorId: string): Promise<DeleteStoreResult> {
+  const [store] = await db.select().from(stores).where(eq(stores.id, id)).limit(1);
+  if (!store) return { error: "not_found" };
+
+  const [{ value: serviceTickets }] = await db.select({ value: count() }).from(tickets).where(eq(tickets.storeId, id));
+  const [{ value: demoTicketCount }] = await db
+    .select({ value: count() })
+    .from(demoTickets)
+    .where(eq(demoTickets.storeId, id));
+  if (serviceTickets > 0 || demoTicketCount > 0) {
+    return { error: "store_has_tickets", serviceTickets, demoTickets: demoTicketCount };
+  }
+
+  const [{ value: staff }] = await db
+    .select({ value: count() })
+    .from(userStores)
+    .innerJoin(users, eq(users.id, userStores.userId))
+    .where(and(eq(userStores.storeId, id), inArray(users.role, ["service_manager", "technician"])));
+  if (staff > 0) return { error: "store_has_staff", staff };
+
+  await db.transaction(async (tx) => {
+    await tx.delete(ticketNumberCounters).where(eq(ticketNumberCounters.storeId, id));
+    await tx.delete(demoTicketNumberCounters).where(eq(demoTicketNumberCounters.storeId, id));
+    await tx.delete(stores).where(eq(stores.id, id));
+    await writeAuditLog(tx, {
+      actorId,
+      entityType: "store",
+      entityId: id,
+      action: "store_deleted",
+      before: { name: store.name, storeCode: store.storeCode },
+      after: null,
+    });
+  });
+  return { ok: true };
 }

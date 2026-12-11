@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuthenticatedSession } from "@/lib/auth/require-session";
 import { requireSameOrigin } from "@/lib/auth/csrf";
 import { requireAdminOrAbove, AccessDeniedError } from "@/lib/auth/rbac";
-import { updateStore } from "@/lib/admin/stores";
+import { deleteStore, updateStore } from "@/lib/admin/stores";
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   const csrfResponse = requireSameOrigin(request);
@@ -42,4 +42,29 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       active: result.store.active,
     },
   });
+}
+
+/** Removes a store that has no tickets and no Service Managers/Technicians (lib/admin/stores.ts). */
+export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+  const csrfResponse = requireSameOrigin(request);
+  if (csrfResponse) return csrfResponse;
+
+  const sessionOrResponse = await requireAuthenticatedSession(request);
+  if (sessionOrResponse instanceof NextResponse) return sessionOrResponse;
+
+  try {
+    requireAdminOrAbove(sessionOrResponse.user);
+  } catch (err) {
+    if (err instanceof AccessDeniedError) {
+      return NextResponse.json({ error: { code: "forbidden", message: err.message } }, { status: 403 });
+    }
+    throw err;
+  }
+
+  const result = await deleteStore(params.id, sessionOrResponse.user.id);
+  if ("error" in result) {
+    const { error, ...details } = result;
+    return NextResponse.json({ error: { code: error, ...details } }, { status: error === "not_found" ? 404 : 409 });
+  }
+  return new NextResponse(null, { status: 204 });
 }
