@@ -142,6 +142,31 @@ export default function StoresPageClient({ callerRole }: { callerRole: "super_ad
     }
   }
 
+  async function removeStore(store: Store) {
+    if (!window.confirm(`Remove the store "${store.name}"? This can't be undone.`)) return;
+    setError(null);
+    const res = await fetch(`/api/admin/stores/${store.id}`, { method: "DELETE" });
+    if (res.ok) {
+      load();
+      return;
+    }
+    const body = await res.json().catch(() => null);
+    const e = body?.error;
+    if (e?.code === "store_has_tickets") {
+      setError(
+        `"${store.name}" can't be removed: it has ${e.serviceTickets} service and ${e.demoTickets} demo ticket(s), ` +
+          "which must be kept. Deactivate it instead.",
+      );
+    } else if (e?.code === "store_has_staff") {
+      setError(
+        `"${store.name}" can't be removed: ${e.staff} Service Manager/Technician account(s) belong to it. ` +
+          "Move them to another store on the Team page first, or deactivate the store instead.",
+      );
+    } else {
+      setError("Could not remove the store.");
+    }
+  }
+
   async function assignAdmin(storeId: string) {
     const userId = selectedAdmin[storeId];
     if (!userId) return;
@@ -291,6 +316,9 @@ export default function StoresPageClient({ callerRole }: { callerRole: "super_ad
                         </button>
                         <button type="button" onClick={() => patchStore(store.id, { active: !store.active })}>
                           {store.active ? "Deactivate" : "Activate"}
+                        </button>
+                        <button type="button" onClick={() => removeStore(store)}>
+                          Remove
                         </button>
                       </div>
                     </td>
