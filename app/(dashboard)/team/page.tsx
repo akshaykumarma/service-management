@@ -17,5 +17,5 @@ export default async function TeamPage() {
     redirect("/board");
   }
 
-  return <TeamPageClient callerRole={session.user.role as "super_admin" | "admin"} />;
+  return <TeamPageClient callerRole={session.user.role as "super_admin" | "admin"} callerId={session.user.id} />;
 }

@@ -37,7 +37,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   not_found: "That account is outside what you can manage.",
 };
 
-export default function TeamPageClient({ callerRole }: { callerRole: "super_admin" | "admin" }) {
+export default function TeamPageClient({
+  callerRole,
+  callerId,
+}: {
+  callerRole: "super_admin" | "admin";
+  callerId?: string;
+}) {
   const [users, setUsers] = useState<StaffUser[]>([]);
   const [storeOptions, setStoreOptions] = useState<StoreOption[]>([]);
 
@@ -260,48 +266,65 @@ export default function TeamPageClient({ callerRole }: { callerRole: "super_admi
               </tr>
             </thead>
             <tbody>
-              {filteredUsers.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.name}</td>
-                  <td>{u.email}</td>
-                  <td>{u.username ?? "—"}</td>
-                  <td>{u.phone ?? "—"}</td>
-                  <td>{u.role}</td>
-                  <td>{u.active ? "Active" : "Deactivated"}</td>
-                  <td>{storeNames(u.storeIds)}</td>
-                  <td>
-                    <div className="article-actions">
-                      <button type="button" onClick={() => openEditModal(u)}>
-                        Edit
-                      </button>
-                      <button type="button" onClick={() => toggleActive(u)}>
-                        {u.active ? "Deactivate" : "Reactivate"}
-                      </button>
-                    </div>
-                  </td>
-                  <td className="reset-password-cell">
-                    <label htmlFor={`reset-password-${u.id}`}>New password</label>
-                    <PasswordInput
-                      id={`reset-password-${u.id}`}
-                      autoComplete="new-password"
-                      value={resetPasswords[u.id] ?? ""}
-                      onChange={(value) => setResetPasswords((prev) => ({ ...prev, [u.id]: value }))}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleResetPassword(u.id)}
-                      disabled={!(resetPasswords[u.id] ?? "")}
-                    >
-                      Reset password
-                    </button>
-                    {resetMessages[u.id] && (
-                      <p role={resetMessages[u.id].ok ? "status" : "alert"} aria-live="assertive">
-                        {resetMessages[u.id].text}
-                      </p>
+              {filteredUsers.map((u) => {
+                const isSelf = u.id === callerId;
+                // An Admin's own row is read-only: the API doesn't let an Admin edit,
+                // deactivate or reset their own account (a Super Admin manages it).
+                const readOnly = isSelf && callerRole === "admin";
+                return (
+                  <tr key={u.id}>
+                    <td>
+                      {u.name}
+                      {isSelf && " (you)"}
+                    </td>
+                    <td>{u.email}</td>
+                    <td>{u.username ?? "—"}</td>
+                    <td>{u.phone ?? "—"}</td>
+                    <td>{u.role}</td>
+                    <td>{u.active ? "Active" : "Deactivated"}</td>
+                    <td>{storeNames(u.storeIds)}</td>
+                    <td>
+                      {readOnly ? (
+                        "—"
+                      ) : (
+                        <div className="article-actions">
+                          <button type="button" onClick={() => openEditModal(u)}>
+                            Edit
+                          </button>
+                          <button type="button" onClick={() => toggleActive(u)}>
+                            {u.active ? "Deactivate" : "Reactivate"}
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                    {readOnly ? (
+                      <td>Use “Forgot password” on the login page</td>
+                    ) : (
+                      <td className="reset-password-cell">
+                        <label htmlFor={`reset-password-${u.id}`}>New password</label>
+                        <PasswordInput
+                          id={`reset-password-${u.id}`}
+                          autoComplete="new-password"
+                          value={resetPasswords[u.id] ?? ""}
+                          onChange={(value) => setResetPasswords((prev) => ({ ...prev, [u.id]: value }))}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleResetPassword(u.id)}
+                          disabled={!(resetPasswords[u.id] ?? "")}
+                        >
+                          Reset password
+                        </button>
+                        {resetMessages[u.id] && (
+                          <p role={resetMessages[u.id].ok ? "status" : "alert"} aria-live="assertive">
+                            {resetMessages[u.id].text}
+                          </p>
+                        )}
+                      </td>
                     )}
-                  </td>
-                </tr>
-              ))}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
