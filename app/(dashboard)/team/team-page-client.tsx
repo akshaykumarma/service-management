@@ -22,6 +22,13 @@ interface StoreOption {
   name: string;
 }
 
+const ROLE_LABELS: Record<StaffUser["role"], string> = {
+  super_admin: "Super Admin",
+  admin: "Admin",
+  service_manager: "Service Manager",
+  technician: "Technician",
+};
+
 const PASSWORD_HINT =
   "At least 8 characters, including an uppercase letter, a lowercase letter, and a special character.";
 
@@ -252,14 +259,13 @@ export default function TeamPageClient({
         {filteredUsers.length === 0 && <p className="list-toolbar__empty">No staff accounts match your search.</p>}
 
         <div className="table-scroll">
-          <table>
+          <table className="table--wide">
             <thead>
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Email</th>
-                <th scope="col">Username</th>
                 <th scope="col">WhatsApp</th>
-                <th scope="col">Role</th>
+                <th scope="col" className="col-sm">Role</th>
                 <th scope="col" className="col-status">Status</th>
                 <th scope="col">Stores</th>
                 <th scope="col" className="col-actions">Actions</th>
@@ -277,11 +283,11 @@ export default function TeamPageClient({
                     <td>
                       {u.name}
                       {isSelf && " (you)"}
+                      {u.username && <div className="cell-sub">@{u.username}</div>}
                     </td>
                     <td>{u.email}</td>
-                    <td>{u.username ?? "—"}</td>
                     <td>{u.phone ?? "—"}</td>
-                    <td>{u.role}</td>
+                    <td>{ROLE_LABELS[u.role]}</td>
                     <td>{u.active ? "Active" : "Deactivated"}</td>
                     <td>{storeNames(u.storeIds)}</td>
                     <td>

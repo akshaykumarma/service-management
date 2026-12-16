@@ -321,6 +321,19 @@ td {
   vertical-align: top;
 }
 
+/* Headings wrap between words, and only split a word that can't fit at all. */
+th {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* A second, muted line inside a cell (e.g. a store's code under its name). */
+.cell-sub {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+
 td input,
 td select,
 td textarea {
@@ -2826,8 +2839,67 @@ button.board-refresh__now {
   }
 }
 
-/* --- Tables on phones: each row becomes a card, each cell labelled with its column
-   heading (data-label, filled in by components/table-cell-labels.tsx). --- */
+/* --- Tables as cards: each row becomes a card, each cell labelled with its column
+   heading (data-label, filled in by components/table-cell-labels.tsx). Wide tables
+   (table--wide: Stores, Team, Reports) switch on laptop-size screens too, so no table
+   ever scrolls sideways. --- */
+@media (max-width: 1180px) {
+  table.table--wide,
+  table.table--wide tbody,
+  table.table--wide tr,
+  table.table--wide td {
+    display: block;
+    width: 100%;
+  }
+
+  table.table--wide thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  table.table--wide tbody tr {
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    padding: 6px 0;
+    background: var(--color-surface);
+  }
+
+  table.table--wide td {
+    position: relative;
+    border-bottom: none;
+    min-height: 32px;
+    padding: 6px 12px 6px calc(30% + 22px);
+  }
+
+  /* The column heading sits in a fixed left gutter; the cell's own content (however
+     many controls it has) stays to its right. */
+  table.table--wide td::before {
+    position: absolute;
+    left: 12px;
+    top: 8px;
+    width: 30%;
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  table.table--wide td[data-label=""] {
+    padding-left: 12px;
+  }
+
+  table.table--wide td[data-label=""]::before {
+    content: none;
+  }
+}
+
 @media (max-width: 640px) {
   table,
   table tbody,
@@ -2851,18 +2923,23 @@ button.board-refresh__now {
     border-radius: 10px;
     margin-bottom: 10px;
     padding: 6px 0;
-    background: var(--color-surface, #fff);
+    background: var(--color-surface);
   }
 
   table td {
-    display: grid;
-    grid-template-columns: minmax(96px, 38%) 1fr;
-    gap: 10px;
+    position: relative;
     border-bottom: none;
-    padding: 6px 12px;
+    min-height: 32px;
+    padding: 6px 12px 6px calc(30% + 22px);
   }
 
+  /* The column heading sits in a fixed left gutter; the cell's own content (however
+     many controls it has) stays to its right. */
   table td::before {
+    position: absolute;
+    left: 12px;
+    top: 8px;
+    width: 30%;
     content: attr(data-label);
     color: var(--color-text-muted);
     font-size: 0.78rem;
@@ -2872,7 +2949,7 @@ button.board-refresh__now {
   }
 
   table td[data-label=""] {
-    grid-template-columns: 1fr;
+    padding-left: 12px;
   }
 
   table td[data-label=""]::before {

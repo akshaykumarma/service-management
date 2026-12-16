@@ -328,15 +328,13 @@ export default function ReportsPage() {
 
         {reportType === "demo" && demoRows && (
           <div className="table-scroll">
-            <table>
+            <table className="table--wide">
               <thead>
                 <tr>
                   <th scope="col" className="col-ticket">Ticket #</th>
                   <th scope="col">Store</th>
                   <th scope="col">Customer</th>
-                  <th scope="col">Phone</th>
                   <th scope="col">Model</th>
-                  <th scope="col">Serial number</th>
                   <th scope="col">Invoice number</th>
                   <th scope="col">Demo service</th>
                   <th scope="col">Demo date</th>
@@ -353,10 +351,14 @@ export default function ReportsPage() {
                       <a href={`/demo-tickets/${t.id}`}>{t.ticketNumber}</a>
                     </td>
                     <td>{t.storeName}</td>
-                    <td>{t.customerName}</td>
-                    <td>{t.customerPhone}</td>
-                    <td>{t.machineModel}</td>
-                    <td>{t.serialNumber}</td>
+                    <td>
+                      {t.customerName}
+                      <div className="cell-sub">{t.customerPhone}</div>
+                    </td>
+                    <td>
+                      {t.machineModel}
+                      <div className="cell-sub">SN {t.serialNumber}</div>
+                    </td>
                     <td>{t.invoiceNumber}</td>
                     <td>{t.demoServiceName}</td>
                     <td>{formatDate(t.demoDate)}</td>
@@ -368,7 +370,7 @@ export default function ReportsPage() {
                 ))}
                 {demoRows.length === 0 && (
                   <tr>
-                    <td colSpan={13}>No demo tickets match these filters.</td>
+                    <td colSpan={11}>No demo tickets match these filters.</td>
                   </tr>
                 )}
               </tbody>
@@ -378,13 +380,12 @@ export default function ReportsPage() {
 
         {reportType === "service" && ticketRows && (
           <div className="table-scroll">
-            <table>
+            <table className="table--wide">
               <thead>
                 <tr>
                   <th scope="col" className="col-ticket">Ticket #</th>
                   <th scope="col">Store</th>
                   <th scope="col">Customer</th>
-                  <th scope="col">Phone</th>
                   <th scope="col">Machine model</th>
                   <th scope="col" className="col-status">Status</th>
                   <th scope="col">Created</th>
@@ -402,8 +403,10 @@ export default function ReportsPage() {
                       <a href={`/tickets/${t.id}`}>{t.ticketNumber}</a>
                     </td>
                     <td>{t.storeName}</td>
-                    <td>{t.customerName}</td>
-                    <td>{t.customerPhone}</td>
+                    <td>
+                      {t.customerName}
+                      <div className="cell-sub">{t.customerPhone}</div>
+                    </td>
                     <td>{t.machineModel}</td>
                     <td>{STATUS_LABELS[t.status] ?? t.status}</td>
                     <td>{formatDate(t.createdAt)}</td>
@@ -416,7 +419,7 @@ export default function ReportsPage() {
                 ))}
                 {ticketRows.length === 0 && (
                   <tr>
-                    <td colSpan={12}>No tickets match these filters.</td>
+                    <td colSpan={11}>No tickets match these filters.</td>
                   </tr>
                 )}
               </tbody>

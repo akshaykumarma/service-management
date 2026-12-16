@@ -239,16 +239,13 @@ export default function StoresPageClient({ callerRole }: { callerRole: "super_ad
         {filteredStores.length === 0 && <p className="list-toolbar__empty">No stores match your search.</p>}
 
         <div className="table-scroll">
-          <table>
+          <table className="table--wide">
             <thead>
               <tr>
                 <th scope="col">Name</th>
-                <th scope="col" className="col-sm">Store code</th>
                 <th scope="col">Address</th>
-                <th scope="col">Primary contact</th>
-                <th scope="col">Phone number</th>
-                <th scope="col">WhatsApp number</th>
-                <th scope="col" className="col-num">Tax rate</th>
+                <th scope="col">Contact</th>
+                <th scope="col" className="col-xs">Tax</th>
                 <th scope="col" className="col-status">Status</th>
                 <th scope="col" className="col-lg">Assigned Admins</th>
                 <th scope="col" className="col-actions-3">Actions</th>
@@ -259,12 +256,16 @@ export default function StoresPageClient({ callerRole }: { callerRole: "super_ad
                 const assignedAdmins = users.filter((u) => u.role === "admin" && u.storeIds.includes(store.id));
                 return (
                   <tr key={store.id} aria-label={store.name}>
-                    <td>{store.name}</td>
-                    <td>{store.storeCode}</td>
+                    <td>
+                      {store.name}
+                      <div className="cell-sub">Code {store.storeCode}</div>
+                    </td>
                     <td>{store.address}</td>
-                    <td>{store.primaryContact}</td>
-                    <td>{store.phone ?? "—"}</td>
-                    <td>{store.whatsappNumber ?? "—"}</td>
+                    <td>
+                      {store.primaryContact}
+                      <div className="cell-sub">Phone {store.phone ?? "—"}</div>
+                      <div className="cell-sub">WhatsApp {store.whatsappNumber ?? "—"}</div>
+                    </td>
                     <td>{store.taxRate}%</td>
                     <td>{store.active ? "Active" : "Inactive"}</td>
                     <td className="store-admins-cell">
