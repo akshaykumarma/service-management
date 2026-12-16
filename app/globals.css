@@ -346,11 +346,13 @@ th.col-icon { width: 56px; }
 th.col-xs { width: 64px; }
 th.col-num { width: 104px; }
 th.col-sm { width: 110px; }
-th.col-status { width: 112px; }
+th.col-status { width: 108px; }
 th.col-actions { width: 104px; }
 th.col-actions-3 { width: 140px; }
-th.col-date { width: 130px; }
-th.col-ticket { width: 150px; }
+th.col-date { width: 122px; }
+th.col-age { width: 72px; }
+th.col-view { width: 60px; }
+th.col-ticket { width: 196px; }
 th.col-when { width: 165px; }
 th.col-md { width: 170px; }
 th.col-lg { width: 220px; }
@@ -1281,7 +1283,12 @@ button.list-filterbar__apply:hover {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.list-table__technician .avatar-dot {
+  flex-shrink: 0;
 }
 
 .avatar-dot {
@@ -2400,10 +2407,15 @@ button.board-column__filter {
   overflow-wrap: anywhere;
 }
 
-.list-table .list-table__ticket-link,
 .list-table .status-pill,
 .list-table .age-pill {
   white-space: nowrap;
+}
+
+/* Ticket numbers and technician names may wrap (ticket numbers break after a hyphen)
+   rather than spill into the next column on a narrow screen. */
+.list-table .list-table__ticket-link {
+  white-space: normal;
 }
 
 @media (max-width: 860px) {
