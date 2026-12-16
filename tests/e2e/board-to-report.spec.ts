@@ -27,8 +27,9 @@ test.describe("Board to report end-to-end (006-dashboard-reporting, US1-US5)", (
     await page.getByLabel("Tax rate (%)").fill("18");
     await page.getByRole("button", { name: "Create store" }).click();
     const storeRow = page.locator("tbody tr", { hasText: storeName });
-    await storeRow.getByRole("button", { name: "Activate" }).click();
+    // New stores are active straight away (no Activate step).
     await expect(storeRow).toContainText("Active");
+    await expect(storeRow.getByRole("button", { name: "Deactivate", exact: true })).toBeVisible();
 
     const partName = `E2E Report Part ${Date.now()}`;
     await page.goto("/admin/catalogue");

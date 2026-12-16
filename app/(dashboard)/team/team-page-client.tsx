@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import PasswordInput from "@/components/password-input";
 import Modal from "@/components/modal";
 import { DEFAULT_TECHNICIAN_PASSWORD } from "@/lib/auth/password-policy";
+import { IconButton } from "@/components/action-icons";
 
 interface StaffUser {
   id: string;
@@ -20,6 +21,13 @@ interface StoreOption {
   id: string;
   name: string;
 }
+
+const ROLE_LABELS: Record<StaffUser["role"], string> = {
+  super_admin: "Super Admin",
+  admin: "Admin",
+  service_manager: "Service Manager",
+  technician: "Technician",
+};
 
 const PASSWORD_HINT =
   "At least 8 characters, including an uppercase letter, a lowercase letter, and a special character.";
@@ -251,18 +259,17 @@ export default function TeamPageClient({
         {filteredUsers.length === 0 && <p className="list-toolbar__empty">No staff accounts match your search.</p>}
 
         <div className="table-scroll">
-          <table>
+          <table className="table--wide">
             <thead>
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Email</th>
-                <th scope="col">Username</th>
                 <th scope="col">WhatsApp</th>
-                <th scope="col">Role</th>
-                <th scope="col">Status</th>
+                <th scope="col" className="col-sm">Role</th>
+                <th scope="col" className="col-status">Status</th>
                 <th scope="col">Stores</th>
-                <th scope="col">Active</th>
-                <th scope="col">Reset password</th>
+                <th scope="col" className="col-actions">Actions</th>
+                <th scope="col" className="col-reset">Reset password</th>
               </tr>
             </thead>
             <tbody>
@@ -276,11 +283,11 @@ export default function TeamPageClient({
                     <td>
                       {u.name}
                       {isSelf && " (you)"}
+                      {u.username && <div className="cell-sub">@{u.username}</div>}
                     </td>
                     <td>{u.email}</td>
-                    <td>{u.username ?? "—"}</td>
                     <td>{u.phone ?? "—"}</td>
-                    <td>{u.role}</td>
+                    <td>{ROLE_LABELS[u.role]}</td>
                     <td>{u.active ? "Active" : "Deactivated"}</td>
                     <td>{storeNames(u.storeIds)}</td>
                     <td>
@@ -288,12 +295,12 @@ export default function TeamPageClient({
                         "—"
                       ) : (
                         <div className="article-actions">
-                          <button type="button" onClick={() => openEditModal(u)}>
-                            Edit
-                          </button>
-                          <button type="button" onClick={() => toggleActive(u)}>
-                            {u.active ? "Deactivate" : "Reactivate"}
-                          </button>
+                          <IconButton icon="edit" label="Edit" onClick={() => openEditModal(u)} />
+                          <IconButton
+                            icon={u.active ? "deactivate" : "activate"}
+                            label={u.active ? "Deactivate" : "Reactivate"}
+                            onClick={() => toggleActive(u)}
+                          />
                         </div>
                       )}
                     </td>

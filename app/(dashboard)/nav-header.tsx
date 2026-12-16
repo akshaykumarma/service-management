@@ -103,7 +103,7 @@ export default function NavHeader({ name, role }: NavHeaderProps) {
         <>
           <div className="app-sidebar__section-label">Super Admin</div>
           <nav className="app-sidebar__nav" aria-label="Super Admin">
-            <NavLink href="/admin/activity" label="Login & activity" dotKey="activity" />
+            <NavLink href="/admin/activity" label="Activity Logs" dotKey="activity" />
             <NavLink href="/admin/templates" label="Message templates" dotKey="templates" />
           </nav>
         </>
