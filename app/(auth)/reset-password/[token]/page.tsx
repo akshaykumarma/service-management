@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import PasswordInput from "@/components/password-input";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export default function ResetPasswordPage({ params }: { params: { token: string } }) {
   const router = useRouter();
@@ -32,6 +33,7 @@ export default function ResetPasswordPage({ params }: { params: { token: string 
 
   return (
     <main>
+      <Breadcrumbs items={[{ label: "Login", href: "/login" }, { label: "Reset password" }]} />
       <h1>Choose a new password</h1>
       <form onSubmit={handleSubmit} noValidate>
         <div>
