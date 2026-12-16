@@ -841,7 +841,7 @@ export default function TicketBoard({ config }: { config: BoardConfig }) {
               ) : (
                 <>
                   <div className="table-scroll">
-                    <table className="list-table">
+                    <table className="list-table table--wide">
                       <thead>
                         <tr>
                           <th className="col-ticket">Ticket ID</th>
@@ -859,8 +859,8 @@ export default function TicketBoard({ config }: { config: BoardConfig }) {
                               Created date <span aria-hidden="true">{listSortDir === "desc" ? "↓" : "↑"}</span>
                             </button>
                           </th>
-                          <th className="col-sm">Age</th>
-                          <th className="col-sm">
+                          <th className="col-age">Age</th>
+                          <th className="col-view">
                             <span className="sr-only">Actions</span>
                           </th>
                         </tr>
