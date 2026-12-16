@@ -8,9 +8,10 @@ The `{{1}}`, `{{2}}`, … numbers must stay in the order shown: the app fills th
 order (`lib/whatsapp/meta.ts`). Meta asks for a sample value for each number — use the
 samples given. Approval usually takes minutes, sometimes up to a day.
 
-- **Which ones you need:** by default the app sends only the delivery OTP (#3 below) — every
-  WhatsApp message is charged. To send others too, list them in `.env`, e.g.
-  `WHATSAPP_MESSAGES=otp,ticket_created,completion` (or `WHATSAPP_MESSAGES=all`), restart the
+- **Which ones you need:** by default the app sends only two — `service_ready` (#2, "ready for
+  pickup" with the total, when a ticket is first moved to Completed) and `delivery_otp` (#3) —
+  as every WhatsApp message is charged. To change that, list the ones you want in `.env`, e.g.
+  `WHATSAPP_MESSAGES=otp,completion,ticket_created` (or `WHATSAPP_MESSAGES=all`), restart the
   app, and create those templates.
 - **Language:** English (`en`). If you choose "English (US)" instead, set
   `WHATSAPP_TEMPLATE_LANGUAGE=en_US` in `.env`.

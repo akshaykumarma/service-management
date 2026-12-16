@@ -16,7 +16,7 @@ import { isWhatsAppMessageEnabled } from "@/lib/whatsapp/enabled-messages";
 
 const HOUR = 60 * 60 * 1000;
 
-describe("WhatsApp messages: only the delivery OTP by default (cost saving)", () => {
+describe("WhatsApp messages by default: ready for pickup + the delivery OTP (cost saving)", () => {
   const original = process.env.WHATSAPP_MESSAGES;
 
   beforeEach(async () => {
@@ -31,7 +31,9 @@ describe("WhatsApp messages: only the delivery OTP by default (cost saving)", ()
 
   it("reads the WHATSAPP_MESSAGES setting, and always allows the OTP", () => {
     expect(isWhatsAppMessageEnabled("otp")).toBe(true);
+    expect(isWhatsAppMessageEnabled("completion")).toBe(true);
     expect(isWhatsAppMessageEnabled("ticket_created")).toBe(false);
+    expect(isWhatsAppMessageEnabled("invoice")).toBe(false);
     expect(isWhatsAppMessageEnabled("demo_assignment")).toBe(false);
 
     process.env.WHATSAPP_MESSAGES = "otp, Ticket_Created,completion";
@@ -46,7 +48,7 @@ describe("WhatsApp messages: only the delivery OTP by default (cost saving)", ()
     expect(isWhatsAppMessageEnabled("otp")).toBe(true);
   });
 
-  it("sends exactly one message for a ticket's whole life — the OTP at delivery — valid for 48 hours", async () => {
+  it("sends two messages for a ticket's whole life — ready for pickup with the total, then the OTP (valid 48 hours)", async () => {
     const store = await createStore();
     const sm = await createUser({ role: "service_manager", storeIds: [store.id], password: "Correct123!" });
     const cookie = await loginAs(sm.email, "Correct123!");
@@ -98,11 +100,13 @@ describe("WhatsApp messages: only the delivery OTP by default (cost saving)", ()
     );
     expect(verifyRes.status).toBe(200);
 
-    // Give any (wrongly) queued invoice/completion message time to go out before checking.
+    // Give any (wrongly) queued ticket-created/invoice message time to go out before checking.
     await new Promise((resolve) => setTimeout(resolve, 1500));
     const sent = (await getReceivedMessages()).filter((m) => m.to === phone);
-    expect(sent.map((m) => m.templateType)).toEqual(["otp"]);
+    expect(sent.map((m) => m.templateType).sort()).toEqual(["completion", "otp"]);
+    const ready = sent.find((m) => m.templateType === "completion")!;
+    expect(ready.params).toMatchObject({ ticket_id: ticket.ticketNumber, bill_total: "0.00" });
     const logged = await db.select().from(notifications).where(eq(notifications.ticketId, ticket.id));
-    expect(logged.map((n) => n.type)).toEqual(["otp"]);
+    expect(logged.map((n) => n.type).sort()).toEqual(["completion", "otp"]);
   });
 });
