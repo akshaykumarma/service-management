@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuthenticatedSession } from "@/lib/auth/require-session";
 import { AccessDeniedError, requireSuperAdmin } from "@/lib/auth/rbac";
 import { getTemplateEditorState, TEMPLATE_TYPES } from "@/lib/whatsapp/templates";
+import { isWhatsAppMessageEnabled } from "@/lib/whatsapp/enabled-messages";
 
 export async function GET(request: NextRequest) {
   const sessionOrResponse = await requireAuthenticatedSession(request);
@@ -17,5 +18,8 @@ export async function GET(request: NextRequest) {
   }
 
   const states = await Promise.all(TEMPLATE_TYPES.map((type) => getTemplateEditorState(type)));
-  return NextResponse.json(Object.fromEntries(TEMPLATE_TYPES.map((type, i) => [type, states[i]])));
+  // `sending`: whether the app currently sends this message at all (WHATSAPP_MESSAGES).
+  return NextResponse.json(
+    Object.fromEntries(TEMPLATE_TYPES.map((type, i) => [type, { ...states[i], sending: isWhatsAppMessageEnabled(type) }])),
+  );
 }

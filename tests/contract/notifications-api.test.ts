@@ -248,6 +248,21 @@ describe("GET/PATCH /api/templates", () => {
     expect(body.completion.approved.body).toContain("{{customer_name}}");
   });
 
+  it("says which messages are currently being sent", async () => {
+    const cookie = await superAdminCookie();
+    const original = process.env.WHATSAPP_MESSAGES;
+    delete process.env.WHATSAPP_MESSAGES; // the production default: OTP + ready for pickup
+    try {
+      const body = await (await templatesGET(jsonRequest("/api/templates", { cookie }))).json();
+      expect(body.otp.sending).toBe(true);
+      expect(body.completion.sending).toBe(true);
+      expect(body.ticket_created.sending).toBe(false);
+      expect(body.demo_completed.sending).toBe(false);
+    } finally {
+      process.env.WHATSAPP_MESSAGES = original;
+    }
+  });
+
   it("200s a PATCH with a valid body, setting it to pending without changing approved", async () => {
     const cookie = await superAdminCookie();
     const newBody = "Hi {{customer_name}}, thanks for choosing us!";

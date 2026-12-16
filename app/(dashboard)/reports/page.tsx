@@ -331,7 +331,7 @@ export default function ReportsPage() {
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Ticket #</th>
+                  <th scope="col" className="col-ticket">Ticket #</th>
                   <th scope="col">Store</th>
                   <th scope="col">Customer</th>
                   <th scope="col">Phone</th>
@@ -340,10 +340,10 @@ export default function ReportsPage() {
                   <th scope="col">Invoice number</th>
                   <th scope="col">Demo service</th>
                   <th scope="col">Demo date</th>
-                  <th scope="col">Status</th>
+                  <th scope="col" className="col-status">Status</th>
                   <th scope="col">Received</th>
                   <th scope="col">Demoed by</th>
-                  <th scope="col">Price</th>
+                  <th scope="col" className="col-num">Price</th>
                 </tr>
               </thead>
               <tbody>
@@ -381,18 +381,18 @@ export default function ReportsPage() {
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Ticket #</th>
+                  <th scope="col" className="col-ticket">Ticket #</th>
                   <th scope="col">Store</th>
                   <th scope="col">Customer</th>
                   <th scope="col">Phone</th>
                   <th scope="col">Machine model</th>
-                  <th scope="col">Status</th>
+                  <th scope="col" className="col-status">Status</th>
                   <th scope="col">Created</th>
                   <th scope="col">Est. delivery date</th>
                   <th scope="col">Technician</th>
-                  <th scope="col">Subtotal</th>
-                  <th scope="col">Tax</th>
-                  <th scope="col">Total</th>
+                  <th scope="col" className="col-num">Subtotal</th>
+                  <th scope="col" className="col-num">Tax</th>
+                  <th scope="col" className="col-num">Total</th>
                 </tr>
               </thead>
               <tbody>

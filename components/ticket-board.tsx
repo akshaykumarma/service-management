@@ -844,13 +844,13 @@ export default function TicketBoard({ config }: { config: BoardConfig }) {
                     <table className="list-table">
                       <thead>
                         <tr>
-                          <th>Ticket ID</th>
+                          <th className="col-ticket">Ticket ID</th>
                           <th>Customer</th>
                           <th>Model</th>
                           {showStoreColumn && <th>Store</th>}
                           <th>{config.technicianLabel}</th>
-                          <th>Status</th>
-                          <th>
+                          <th className="col-status">Status</th>
+                          <th className="col-date">
                             <button
                               type="button"
                               className="list-table__sort"
@@ -859,8 +859,8 @@ export default function TicketBoard({ config }: { config: BoardConfig }) {
                               Created date <span aria-hidden="true">{listSortDir === "desc" ? "↓" : "↑"}</span>
                             </button>
                           </th>
-                          <th>Age</th>
-                          <th>
+                          <th className="col-sm">Age</th>
+                          <th className="col-sm">
                             <span className="sr-only">Actions</span>
                           </th>
                         </tr>

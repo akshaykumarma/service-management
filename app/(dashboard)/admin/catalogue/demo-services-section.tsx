@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/modal";
 import CsvImportControl from "./csv-import-control";
+import { IconButton } from "@/components/action-icons";
 
 interface DemoService {
   id: string;
@@ -140,8 +141,8 @@ export default function DemoServicesSection() {
             <tr>
               <th scope="col">Name</th>
               <th scope="col">Description</th>
-              <th scope="col">Unit cost</th>
-              <th scope="col">Actions</th>
+              <th scope="col" className="col-num">Unit cost</th>
+              <th scope="col" className="col-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -152,12 +153,8 @@ export default function DemoServicesSection() {
                 <td>{s.unitCost.toFixed(2)}</td>
                 <td>
                   <div className="article-actions">
-                    <button type="button" onClick={() => openModal(s)}>
-                      Edit
-                    </button>
-                    <button type="button" onClick={() => deactivate(s.id)}>
-                      Deactivate
-                    </button>
+                    <IconButton icon="edit" label="Edit" onClick={() => openModal(s)} />
+                    <IconButton icon="deactivate" label="Deactivate" onClick={() => deactivate(s.id)} />
                   </div>
                 </td>
               </tr>

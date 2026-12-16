@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import PasswordInput from "@/components/password-input";
 import Modal from "@/components/modal";
 import { DEFAULT_TECHNICIAN_PASSWORD } from "@/lib/auth/password-policy";
+import { IconButton } from "@/components/action-icons";
 
 interface StaffUser {
   id: string;
@@ -259,10 +260,10 @@ export default function TeamPageClient({
                 <th scope="col">Username</th>
                 <th scope="col">WhatsApp</th>
                 <th scope="col">Role</th>
-                <th scope="col">Status</th>
+                <th scope="col" className="col-status">Status</th>
                 <th scope="col">Stores</th>
-                <th scope="col">Active</th>
-                <th scope="col">Reset password</th>
+                <th scope="col" className="col-actions">Actions</th>
+                <th scope="col" className="col-reset">Reset password</th>
               </tr>
             </thead>
             <tbody>
@@ -288,12 +289,12 @@ export default function TeamPageClient({
                         "—"
                       ) : (
                         <div className="article-actions">
-                          <button type="button" onClick={() => openEditModal(u)}>
-                            Edit
-                          </button>
-                          <button type="button" onClick={() => toggleActive(u)}>
-                            {u.active ? "Deactivate" : "Reactivate"}
-                          </button>
+                          <IconButton icon="edit" label="Edit" onClick={() => openEditModal(u)} />
+                          <IconButton
+                            icon={u.active ? "deactivate" : "activate"}
+                            label={u.active ? "Deactivate" : "Reactivate"}
+                            onClick={() => toggleActive(u)}
+                          />
                         </div>
                       )}
                     </td>

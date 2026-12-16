@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/modal";
 import DemoServicesSection from "./demo-services-section";
 import CsvImportControl from "./csv-import-control";
+import { IconButton } from "@/components/action-icons";
 
 interface Part {
   id: string;
@@ -271,10 +272,10 @@ export default function CataloguePage() {
             <thead>
               <tr>
                 <th scope="col">Name</th>
-                <th scope="col">SKU</th>
-                <th scope="col">Unit cost</th>
+                <th scope="col" className="col-sm">SKU</th>
+                <th scope="col" className="col-num">Unit cost</th>
                 <th scope="col">Category</th>
-                <th scope="col">Actions</th>
+                <th scope="col" className="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -286,12 +287,8 @@ export default function CataloguePage() {
                   <td>{p.category ?? "—"}</td>
                   <td>
                     <div className="article-actions">
-                      <button type="button" onClick={() => openEditPartModal(p)}>
-                        Edit
-                      </button>
-                      <button type="button" onClick={() => deactivatePart(p.id)}>
-                        Deactivate
-                      </button>
+                      <IconButton icon="edit" label="Edit" onClick={() => openEditPartModal(p)} />
+                      <IconButton icon="deactivate" label="Deactivate" onClick={() => deactivatePart(p.id)} />
                     </div>
                   </td>
                 </tr>
@@ -338,8 +335,8 @@ export default function CataloguePage() {
               <tr>
                 <th scope="col">Name</th>
                 <th scope="col">Description</th>
-                <th scope="col">Unit cost</th>
-                <th scope="col">Actions</th>
+                <th scope="col" className="col-num">Unit cost</th>
+                <th scope="col" className="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -350,12 +347,12 @@ export default function CataloguePage() {
                   <td>{s.unitCost.toFixed(2)}</td>
                   <td>
                     <div className="article-actions">
-                      <button type="button" onClick={() => openEditServiceModal(s)}>
-                        Edit
-                      </button>
-                      <button type="button" onClick={() => deactivateService(s.id)}>
-                        Deactivate
-                      </button>
+                      <IconButton icon="edit" label="Edit" onClick={() => openEditServiceModal(s)} />
+                      <IconButton
+                        icon="deactivate"
+                        label="Deactivate"
+                        onClick={() => deactivateService(s.id)}
+                      />
                     </div>
                   </td>
                 </tr>

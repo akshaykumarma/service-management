@@ -5,6 +5,7 @@ import { useBreadcrumbLabel } from "@/components/breadcrumbs";
 import { useParams } from "next/navigation";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
+import { IconButton } from "@/components/action-icons";
 
 interface TicketDetail {
   id: string;
@@ -1056,11 +1057,11 @@ export default function TicketDetailPage() {
               <thead>
                 <tr>
                   <th scope="col">Item</th>
-                  <th scope="col">Qty</th>
-                  <th scope="col">Unit cost</th>
-                  <th scope="col">Line total</th>
-                  <th scope="col">Change price</th>
-                  <th scope="col">
+                  <th scope="col" className="col-xs">Qty</th>
+                  <th scope="col" className="col-num">Unit cost</th>
+                  <th scope="col" className="col-num">Line total</th>
+                  <th scope="col" className="col-lg">Change price</th>
+                  <th scope="col" className="col-icon">
                     <span className="sr-only">Action</span>
                   </th>
                 </tr>
@@ -1106,9 +1107,12 @@ export default function TicketDetailPage() {
                       </div>
                     </td>
                     <td>
-                      <button type="button" onClick={() => handleRemoveLineItem(li.id)}>
-                        Remove
-                      </button>
+                      <IconButton
+                        icon="trash"
+                        label="Remove"
+                        onClick={() => handleRemoveLineItem(li.id)}
+                        danger
+                      />
                     </td>
                   </tr>
                 ))}

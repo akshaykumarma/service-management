@@ -15,5 +15,5 @@
 ## Owner decisions to keep
 
 - **The WhatsApp message log is permanent** (owner, 2026-10-19): every WhatsApp message's
-  full text stays in each service and demo ticket's Activity and in Super Admin → Login &
-  activity. OTP codes are always shown redacted there.
+  full text stays in each service and demo ticket's Activity and in Super Admin → Activity Logs
+  (formerly "Login & activity"). OTP codes are always shown redacted there.

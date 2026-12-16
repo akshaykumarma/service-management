@@ -124,7 +124,7 @@ export default function LoginActivityPage() {
 
   return (
     <main className="activity-page">
-      <h1>Login &amp; activity</h1>
+      <h1>Activity Logs</h1>
       <p>
         Who signed in, from where, and what they changed — plus, for now, every WhatsApp message sent. Visible to Super
         Admins only.
@@ -200,11 +200,11 @@ export default function LoginActivityPage() {
             <table className="activity-table">
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">User</th>
-                  <th scope="col">Role</th>
+                  <th scope="col" className="col-when">When</th>
+                  <th scope="col" className="col-md">User</th>
+                  <th scope="col" className="col-status">Role</th>
                   <th scope="col">Activity</th>
-                  <th scope="col">IP / device</th>
+                  <th scope="col" className="col-md">IP / device</th>
                 </tr>
               </thead>
               <tbody>

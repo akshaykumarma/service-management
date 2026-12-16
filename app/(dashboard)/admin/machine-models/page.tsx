@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/modal";
+import { IconButton } from "@/components/action-icons";
 
 interface MachineModel {
   id: string;
@@ -179,7 +180,7 @@ export default function MachineModelsPage() {
                 <th scope="col">Name</th>
                 <th scope="col">Manufacturer</th>
                 <th scope="col">Category</th>
-                <th scope="col">Actions</th>
+                <th scope="col" className="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -190,12 +191,8 @@ export default function MachineModelsPage() {
                   <td>{m.category ?? "—"}</td>
                   <td>
                     <div className="article-actions">
-                      <button type="button" onClick={() => openEditModal(m)}>
-                        Edit
-                      </button>
-                      <button type="button" onClick={() => deactivate(m.id)}>
-                        Deactivate
-                      </button>
+                      <IconButton icon="edit" label="Edit" onClick={() => openEditModal(m)} />
+                      <IconButton icon="deactivate" label="Deactivate" onClick={() => deactivate(m.id)} />
                     </div>
                   </td>
                 </tr>

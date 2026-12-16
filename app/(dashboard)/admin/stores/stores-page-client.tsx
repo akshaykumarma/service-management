@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/modal";
+import { IconButton } from "@/components/action-icons";
 
 interface Store {
   id: string;
@@ -242,15 +243,15 @@ export default function StoresPageClient({ callerRole }: { callerRole: "super_ad
             <thead>
               <tr>
                 <th scope="col">Name</th>
-                <th scope="col">Store code</th>
+                <th scope="col" className="col-sm">Store code</th>
                 <th scope="col">Address</th>
                 <th scope="col">Primary contact</th>
                 <th scope="col">Phone number</th>
                 <th scope="col">WhatsApp number</th>
-                <th scope="col">Tax rate</th>
-                <th scope="col">Status</th>
-                <th scope="col">Assigned Admins</th>
-                <th scope="col">Actions</th>
+                <th scope="col" className="col-num">Tax rate</th>
+                <th scope="col" className="col-status">Status</th>
+                <th scope="col" className="col-lg">Assigned Admins</th>
+                <th scope="col" className="col-actions-3">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -272,9 +273,12 @@ export default function StoresPageClient({ callerRole }: { callerRole: "super_ad
                           <li key={admin.id}>
                             {admin.name}{" "}
                             {callerRole === "super_admin" && (
-                              <button type="button" onClick={() => removeAdmin(store.id, admin.id)}>
-                                Remove
-                              </button>
+                              <IconButton
+                                icon="remove-person"
+                                label={`Remove ${admin.name}`}
+                                onClick={() => removeAdmin(store.id, admin.id)}
+                                danger
+                              />
                             )}
                           </li>
                         ))}
@@ -311,15 +315,18 @@ export default function StoresPageClient({ callerRole }: { callerRole: "super_ad
                     </td>
                     <td>
                       <div className="article-actions">
-                        <button type="button" onClick={() => openEditModal(store)}>
-                          Edit
-                        </button>
-                        <button type="button" onClick={() => patchStore(store.id, { active: !store.active })}>
-                          {store.active ? "Deactivate" : "Activate"}
-                        </button>
-                        <button type="button" onClick={() => removeStore(store)}>
-                          Remove
-                        </button>
+                        <IconButton icon="edit" label="Edit" onClick={() => openEditModal(store)} />
+                        <IconButton
+                          icon={store.active ? "deactivate" : "activate"}
+                          label={store.active ? "Deactivate" : "Activate"}
+                          onClick={() => patchStore(store.id, { active: !store.active })}
+                        />
+                        <IconButton
+                          icon="trash"
+                          label="Remove store"
+                          onClick={() => removeStore(store)}
+                          danger
+                        />
                       </div>
                     </td>
                   </tr>

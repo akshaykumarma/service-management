@@ -79,7 +79,7 @@ export function crumbsForPath(pathname: string, currentLabel: string | null): Cr
     "/admin/stores": [ADMIN, { label: "Stores" }],
     "/admin/machine-models": [ADMIN, { label: "Machine models" }],
     "/admin/catalogue": [ADMIN, { label: "Catalogue" }],
-    "/admin/activity": [SUPER_ADMIN, { label: "Login & activity" }],
+    "/admin/activity": [SUPER_ADMIN, { label: "Activity Logs" }],
     "/admin/templates": [SUPER_ADMIN, { label: "Message templates" }],
   };
   const path = pathname.replace(/\/+$/, "") || "/";
