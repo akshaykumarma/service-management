@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useBreadcrumbLabel } from "@/components/breadcrumbs";
 import { useParams } from "next/navigation";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
@@ -166,6 +167,7 @@ const TAX_RATE_ERROR_MESSAGES: Record<string, string> = {
 export default function TicketDetailPage() {
   const params = useParams<{ id: string }>();
   const [ticket, setTicket] = useState<TicketDetail | null>(null);
+  useBreadcrumbLabel(ticket?.ticketNumber);
   const [lineItems, setLineItems] = useState<LineItem[]>([]);
   const [bill, setBill] = useState<Bill | null>(null);
   const [notificationAlert, setNotificationAlert] = useState<NotificationAlert | null>(null);

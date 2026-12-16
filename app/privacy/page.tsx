@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export const metadata: Metadata = {
   title: "Privacy policy — Shubha Sewing",
@@ -12,6 +13,7 @@ export default function PrivacyPolicyPage() {
   return (
     <main className="legal-page">
       <img src="/logo.png" alt="Shubha Sewing" className="legal-page__logo" />
+      <Breadcrumbs items={[{ label: "Shubha Sewing" }, { label: "Privacy policy" }]} />
       <h1>Privacy policy</h1>
       <p className="legal-page__meta">Effective 16 December 2026</p>
 

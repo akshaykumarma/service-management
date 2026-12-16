@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useBreadcrumbLabel } from "@/components/breadcrumbs";
 import { useParams } from "next/navigation";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
@@ -106,6 +107,7 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigi
 export default function DemoTicketPage() {
   const params = useParams<{ id: string }>();
   const [ticket, setTicket] = useState<DemoTicketDetail | null>(null);
+  useBreadcrumbLabel(ticket?.ticketNumber);
   const [demoHistory, setDemoHistory] = useState<DemoHistory | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [notFound, setNotFound] = useState(false);

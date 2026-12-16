@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -31,6 +32,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <main>
+      <Breadcrumbs items={[{ label: "Login", href: "/login" }, { label: "Forgot password" }]} />
       <h1>Forgot your password?</h1>
       <form onSubmit={handleSubmit} noValidate>
         <div>
