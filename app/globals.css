@@ -359,7 +359,8 @@ th.col-lg { width: 220px; }
 th.col-reset { width: 230px; }
 
 /* Icon-only row actions (components/action-icons.tsx) */
-.icon-button {
+.icon-button,
+.card td button.icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -367,6 +368,16 @@ th.col-reset { width: 230px; }
   height: 32px;
   padding: 0;
   line-height: 0;
+  flex-shrink: 0;
+}
+
+.icon-button svg {
+  flex-shrink: 0;
+}
+
+/* Button labels inside a table never break mid-word ("Updat / e"). */
+td button {
+  white-space: nowrap;
 }
 
 .icon-button--danger:hover:not(:disabled) {
@@ -2882,19 +2893,21 @@ button.board-refresh__now {
   }
 
   table.table--wide td {
-    position: relative;
+    display: grid;
+    grid-template-columns: 30% minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 0;
+    align-items: start;
     border-bottom: none;
-    min-height: 32px;
-    padding: 6px 12px 6px calc(30% + 22px);
+    padding: 6px 12px;
   }
 
-  /* The column heading sits in a fixed left gutter; the cell's own content (however
-     many controls it has) stays to its right. */
+  /* The column heading fills the left column for the whole cell, so everything the
+     cell holds (however many controls) flows down the right column, and the row is
+     as tall as whichever side is taller. */
   table.table--wide td::before {
-    position: absolute;
-    left: 12px;
-    top: 8px;
-    width: 30%;
+    grid-column: 1;
+    grid-row: 1 / span 20;
     content: attr(data-label);
     color: var(--color-text-muted);
     font-size: 0.78rem;
@@ -2904,7 +2917,15 @@ button.board-refresh__now {
   }
 
   table.table--wide td[data-label=""] {
-    padding-left: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  table.table--wide td > * {
+    grid-column: 2;
+  }
+
+  table.table--wide td[data-label=""] > * {
+    grid-column: 1;
   }
 
   table.table--wide td[data-label=""]::before {
@@ -2939,19 +2960,21 @@ button.board-refresh__now {
   }
 
   table td {
-    position: relative;
+    display: grid;
+    grid-template-columns: 30% minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 0;
+    align-items: start;
     border-bottom: none;
-    min-height: 32px;
-    padding: 6px 12px 6px calc(30% + 22px);
+    padding: 6px 12px;
   }
 
-  /* The column heading sits in a fixed left gutter; the cell's own content (however
-     many controls it has) stays to its right. */
+  /* The column heading fills the left column for the whole cell, so everything the
+     cell holds (however many controls) flows down the right column, and the row is
+     as tall as whichever side is taller. */
   table td::before {
-    position: absolute;
-    left: 12px;
-    top: 8px;
-    width: 30%;
+    grid-column: 1;
+    grid-row: 1 / span 20;
     content: attr(data-label);
     color: var(--color-text-muted);
     font-size: 0.78rem;
@@ -2961,7 +2984,15 @@ button.board-refresh__now {
   }
 
   table td[data-label=""] {
-    padding-left: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  table td > * {
+    grid-column: 2;
+  }
+
+  table td[data-label=""] > * {
+    grid-column: 1;
   }
 
   table td[data-label=""]::before {
