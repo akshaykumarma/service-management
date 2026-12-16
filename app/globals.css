@@ -2677,3 +2677,35 @@ button.board-refresh__now {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Public legal pages (e.g. /privacy) */
+.legal-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 16px 64px;
+  line-height: 1.6;
+}
+
+.legal-page__logo {
+  height: 40px;
+  width: auto;
+  margin-bottom: 24px;
+}
+
+.legal-page h1 {
+  margin: 0 0 4px;
+}
+
+.legal-page h2 {
+  font-size: 1.15rem;
+  margin: 28px 0 8px;
+}
+
+.legal-page__meta {
+  color: var(--color-text-muted);
+  margin: 0 0 24px;
+}
+
+.legal-page ul {
+  padding-left: 20px;
+}
