@@ -35,8 +35,8 @@ interface Person {
 const ROLE_LABELS: Record<string, string> = {
   super_admin: "Super Admin",
   admin: "Admin",
-  service_manager: "Service Manager",
-  technician: "Technician",
+  service_manager: "Store Manager",
+  technician: "Technician/Demonstrator",
 };
 
 const dateTime = new Intl.DateTimeFormat("en-IN", {

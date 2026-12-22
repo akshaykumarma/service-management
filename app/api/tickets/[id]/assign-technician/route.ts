@@ -37,7 +37,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
   if (caller.role === "technician") {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "Technicians cannot assign tickets." } },
+      { error: { code: "forbidden", message: "Technicians/Demonstrators cannot assign tickets." } },
       { status: 403 },
     );
   }

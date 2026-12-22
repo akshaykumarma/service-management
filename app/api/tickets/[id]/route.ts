@@ -169,7 +169,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
   if (caller.role === "technician") {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "Technicians cannot edit ticket details." } },
+      { error: { code: "forbidden", message: "Technicians/Demonstrators cannot edit ticket details." } },
       { status: 403 },
     );
   }

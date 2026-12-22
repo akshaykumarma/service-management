@@ -56,7 +56,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   const ticket = await loadAccessibleDemoTicket(caller, params.id);
   if (ticket instanceof NextResponse) return ticket;
   if (caller.role === "technician") {
-    return NextResponse.json({ error: { code: "forbidden", message: "Technicians cannot edit demo ticket details." } }, { status: 403 });
+    return NextResponse.json({ error: { code: "forbidden", message: "Technicians/Demonstrators cannot edit demo ticket details." } }, { status: 403 });
   }
 
   const payload = await request.json();

@@ -78,6 +78,6 @@ export function requireAdminOrAbove(user: SessionUser): void {
  */
 export function requireReportsAccess(user: SessionUser): void {
   if (user.role !== "super_admin" && user.role !== "admin" && user.role !== "service_manager") {
-    throw new AccessDeniedError("Reports require the Service Manager, Admin or Super Admin role.");
+    throw new AccessDeniedError("Reports require the Store Manager, Admin or Super Admin role.");
   }
 }

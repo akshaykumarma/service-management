@@ -187,7 +187,7 @@ As the Super Admin, in this order:
 
 1. **Stores** — add each store with its real **phone number** and **WhatsApp number**,
    then **Activate**.
-2. **Team** — add Admins, Service Managers (one store each) and Technicians, with
+2. **Team** — add Admins, Store Managers (one store each) and Technicians/Demonstrators, with
    technicians' **WhatsApp numbers** (they get demo assignments there).
 3. **Catalogue** — parts, services and demo services (or bulk-import with the sample CSVs).
 4. **Machine models** — or bulk-import.
