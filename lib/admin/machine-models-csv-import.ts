@@ -24,6 +24,8 @@ export async function importMachineModelsCsv(csvContent: string): Promise<Import
     columns: true,
     skip_empty_lines: true,
     trim: true,
+    // Only `name` is required, so a row may stop after it.
+    relax_column_count: true,
   });
 
   const failed: ImportFailure[] = [];
@@ -34,15 +36,12 @@ export async function importMachineModelsCsv(csvContent: string): Promise<Import
     const row = records[i];
     const rowNumber = i + 2; // +1 for 1-indexing, +1 for the header row
     const name = row.name?.trim();
-    const manufacturer = row.manufacturer?.trim();
+    // Only the name is required (owner request); a blank manufacturer is stored empty.
+    const manufacturer = row.manufacturer?.trim() ?? "";
     const category = row.category?.trim() || null;
 
     if (!name) {
       failed.push({ row: rowNumber, reason: "Missing required field: name" });
-      continue;
-    }
-    if (!manufacturer) {
-      failed.push({ row: rowNumber, reason: "Missing required field: manufacturer" });
       continue;
     }
 

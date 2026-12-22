@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/modal";
-import CsvImportControl from "./csv-import-control";
+import CsvImportControl from "@/components/csv-import-control";
 import { IconButton } from "@/components/action-icons";
 
 interface DemoService {
@@ -110,7 +110,7 @@ export default function DemoServicesSection() {
 
       <CsvImportControl
         id="demoServiceCsvImport"
-        label="Bulk import demo services from CSV (columns: name,description,unit_cost)"
+        label="Bulk import demo services from CSV (columns: name,description,unit_cost — only name is required)"
         endpoint="/api/catalogue/demo-services/import"
         sampleHref="/samples/demo-services-sample.csv"
         onImported={load}

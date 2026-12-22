@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/modal";
 import { IconButton } from "@/components/action-icons";
+import CsvImportControl from "@/components/csv-import-control";
 
 interface MachineModel {
   id: string;
@@ -18,7 +19,6 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 export default function MachineModelsPage() {
   const [machineModels, setMachineModels] = useState<MachineModel[]>([]);
-  const [importResult, setImportResult] = useState<{ imported: number; failed: { row: number; reason: string }[] } | null>(null);
 
   const [search, setSearch] = useState("");
   const [manufacturerFilter, setManufacturerFilter] = useState("");
@@ -93,18 +93,7 @@ export default function MachineModelsPage() {
     load();
   }
 
-  async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const formData = new FormData();
-    formData.append("file", file);
-    const res = await fetch("/api/admin/machine-models/import", { method: "POST", body: formData });
-    setImportResult(await res.json());
-    load();
-    e.target.value = "";
-  }
-
-  const manufacturers = Array.from(new Set(machineModels.map((m) => m.manufacturer))).sort();
+  const manufacturers = Array.from(new Set(machineModels.map((m) => m.manufacturer).filter(Boolean))).sort();
   const filteredMachineModels = machineModels.filter((m) => {
     const q = search.trim().toLowerCase();
     const matchesSearch =
@@ -125,22 +114,13 @@ export default function MachineModelsPage() {
       <section aria-labelledby="machine-models-heading">
         <h2 id="machine-models-heading">Active machine models</h2>
 
-        <div>
-          <label htmlFor="csvImport">Bulk import from CSV (columns: name,manufacturer,category)</label>
-          <input id="csvImport" type="file" accept=".csv" onChange={handleImport} />
-          <a href="/samples/machine-models-sample.csv" download="machine-models-sample.csv">
-            Download sample CSV
-          </a>
-        </div>
-        {importResult && (
-          <p role="status">
-            Imported {importResult.imported}.{" "}
-            {importResult.failed.length > 0 &&
-              `${importResult.failed.length} row(s) failed: ${importResult.failed
-                .map((f) => `row ${f.row} (${f.reason})`)
-                .join(", ")}`}
-          </p>
-        )}
+        <CsvImportControl
+          id="csvImport"
+          label="Bulk import from CSV (columns: name,manufacturer,category — only name is required)"
+          endpoint="/api/admin/machine-models/import"
+          sampleHref="/samples/machine-models-sample.csv"
+          onImported={load}
+        />
 
         <div className="list-toolbar">
           <div className="list-toolbar__field">
@@ -187,7 +167,7 @@ export default function MachineModelsPage() {
               {filteredMachineModels.map((m) => (
                 <tr key={m.id}>
                   <td>{m.name}</td>
-                  <td>{m.manufacturer}</td>
+                  <td>{m.manufacturer || "—"}</td>
                   <td>{m.category ?? "—"}</td>
                   <td>
                     <div className="article-actions">

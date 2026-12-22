@@ -25,6 +25,8 @@ export async function importPartsCsv(csvContent: string): Promise<ImportResult> 
     columns: true,
     skip_empty_lines: true,
     trim: true,
+    // Only `name` is required, so a row may stop after it (e.g. "Oiling" alone).
+    relax_column_count: true,
   });
 
   const failed: ImportFailure[] = [];
@@ -43,11 +45,9 @@ export async function importPartsCsv(csvContent: string): Promise<ImportResult> 
       failed.push({ row: rowNumber, reason: "Missing required field: name" });
       continue;
     }
-    if (!unitCostRaw) {
-      failed.push({ row: rowNumber, reason: "Missing required field: unit_cost" });
-      continue;
-    }
-    const unitCost = Number(unitCostRaw);
+    // Only the name is required (owner request): a blank unit_cost imports as 0.00, to be
+    // priced later in the catalogue or on the ticket. A non-blank one must still be valid.
+    const unitCost = unitCostRaw ? Number(unitCostRaw) : 0;
     if (!Number.isFinite(unitCost) || unitCost < 0) {
       failed.push({ row: rowNumber, reason: `Invalid unit_cost: "${unitCostRaw}"` });
       continue;
@@ -86,6 +86,8 @@ async function importServiceLikeCsv(
     columns: true,
     skip_empty_lines: true,
     trim: true,
+    // Only `name` is required, so a row may stop after it (e.g. "Oiling" alone).
+    relax_column_count: true,
   });
 
   const failed: ImportFailure[] = [];
@@ -103,11 +105,9 @@ async function importServiceLikeCsv(
       failed.push({ row: rowNumber, reason: "Missing required field: name" });
       continue;
     }
-    if (!unitCostRaw) {
-      failed.push({ row: rowNumber, reason: "Missing required field: unit_cost" });
-      continue;
-    }
-    const unitCost = Number(unitCostRaw);
+    // Only the name is required (owner request): a blank unit_cost imports as 0.00, to be
+    // priced later in the catalogue or on the ticket. A non-blank one must still be valid.
+    const unitCost = unitCostRaw ? Number(unitCostRaw) : 0;
     if (!Number.isFinite(unitCost) || unitCost < 0) {
       failed.push({ row: rowNumber, reason: `Invalid unit_cost: "${unitCostRaw}"` });
       continue;

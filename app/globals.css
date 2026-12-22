@@ -3231,3 +3231,31 @@ button.placeholder-chip[type="button"]:hover:not(:disabled) {
     justify-content: flex-start;
   }
 }
+
+/* --- Bulk CSV import (components/csv-import-control.tsx) --- */
+
+.csv-import {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.csv-import__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.csv-import__row input[type="file"] {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.csv-import p[role="status"],
+.csv-import p[role="alert"] {
+  margin: 4px 0 0;
+}
