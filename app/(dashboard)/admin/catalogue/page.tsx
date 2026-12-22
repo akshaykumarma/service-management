@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Modal from "@/components/modal";
 import DemoServicesSection from "./demo-services-section";
-import CsvImportControl from "./csv-import-control";
+import CsvImportControl from "@/components/csv-import-control";
 import { IconButton } from "@/components/action-icons";
 
 interface Part {
@@ -31,7 +31,6 @@ const ERROR_MESSAGES: Record<string, string> = {
 export default function CataloguePage() {
   const [parts, setParts] = useState<Part[]>([]);
   const [services, setServices] = useState<Service[]>([]);
-  const [importResult, setImportResult] = useState<{ imported: number; failed: { row: number; reason: string }[] } | null>(null);
 
   const [partSearch, setPartSearch] = useState("");
   const [partCategoryFilter, setPartCategoryFilter] = useState("");
@@ -184,17 +183,6 @@ export default function CataloguePage() {
     load();
   }
 
-  async function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const formData = new FormData();
-    formData.append("file", file);
-    const res = await fetch("/api/catalogue/parts/import", { method: "POST", body: formData });
-    setImportResult(await res.json());
-    load();
-    e.target.value = "";
-  }
-
   const partCategories = Array.from(new Set(parts.map((p) => p.category).filter((c): c is string => !!c))).sort();
   const filteredParts = parts.filter((p) => {
     const q = partSearch.trim().toLowerCase();
@@ -224,22 +212,13 @@ export default function CataloguePage() {
           </button>
         </div>
 
-        <div>
-          <label htmlFor="csvImport">Bulk import parts from CSV (columns: name,sku,unit_cost,category)</label>
-          <input id="csvImport" type="file" accept=".csv" onChange={handleImport} />
-          <a href="/samples/parts-sample.csv" download="parts-sample.csv">
-            Download sample CSV
-          </a>
-        </div>
-        {importResult && (
-          <p role="status">
-            Imported {importResult.imported}.{" "}
-            {importResult.failed.length > 0 &&
-              `${importResult.failed.length} row(s) failed: ${importResult.failed
-                .map((f) => `row ${f.row} (${f.reason})`)
-                .join(", ")}`}
-          </p>
-        )}
+        <CsvImportControl
+          id="csvImport"
+          label="Bulk import parts from CSV (columns: name,sku,unit_cost,category — only name is required)"
+          endpoint="/api/catalogue/parts/import"
+          sampleHref="/samples/parts-sample.csv"
+          onImported={load}
+        />
 
         <div className="list-toolbar">
           <div className="list-toolbar__field">
@@ -308,7 +287,7 @@ export default function CataloguePage() {
 
         <CsvImportControl
           id="serviceCsvImport"
-          label="Bulk import services from CSV (columns: name,description,unit_cost)"
+          label="Bulk import services from CSV (columns: name,description,unit_cost — only name is required)"
           endpoint="/api/catalogue/services/import"
           sampleHref="/samples/services-sample.csv"
           onImported={load}

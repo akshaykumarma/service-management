@@ -54,10 +54,10 @@ describe("Catalogue maintenance by Super Admin (User Story 2)", () => {
     const res = await importPOST(request);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.imported).toBe(1);
-    expect(body.failed).toHaveLength(2);
-    expect(body.failed[0].row).toBe(3); // MissingCost: unit_cost blank
-    expect(body.failed[1].row).toBe(4); // duplicate "Belt" name against row 2's successful import
+    // Only the name is required: "MissingCost" (blank unit_cost) imports at 0.00.
+    expect(body.imported).toBe(2);
+    expect(body.failed).toHaveLength(1);
+    expect(body.failed[0].row).toBe(4); // duplicate "Belt" name against row 2's successful import
   });
 
   it("denies catalogue mutation to a Service Manager (Admin is allowed, per post-v1 product feedback)", async () => {
