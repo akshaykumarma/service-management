@@ -160,7 +160,7 @@ export default function StoresPageClient({ callerRole }: { callerRole: "super_ad
       );
     } else if (e?.code === "store_has_staff") {
       setError(
-        `"${store.name}" can't be removed: ${e.staff} Service Manager/Technician account(s) belong to it. ` +
+        `"${store.name}" can't be removed: ${e.staff} Store Manager or Technician/Demonstrator account(s) belong to it. ` +
           "Move them to another store on the Team page first, or deactivate the store instead.",
       );
     } else {

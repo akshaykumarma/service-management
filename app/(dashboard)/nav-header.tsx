@@ -12,8 +12,8 @@ interface NavHeaderProps {
 const ROLE_LABELS: Record<NavHeaderProps["role"], string> = {
   super_admin: "Super Admin",
   admin: "Admin",
-  service_manager: "Store Service Manager",
-  technician: "Technician",
+  service_manager: "Store Manager",
+  technician: "Technician/Demonstrator",
 };
 
 // Per-item accent dot color, matching the design's per-screen identity color.

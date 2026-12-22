@@ -25,8 +25,8 @@ interface StoreOption {
 const ROLE_LABELS: Record<StaffUser["role"], string> = {
   super_admin: "Super Admin",
   admin: "Admin",
-  service_manager: "Service Manager",
-  technician: "Technician",
+  service_manager: "Store Manager",
+  technician: "Technician/Demonstrator",
 };
 
 const PASSWORD_HINT =
@@ -39,7 +39,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   username_already_registered: "That username is already taken.",
   invalid_phone: "WhatsApp number must have 8-15 digits (spaces, dashes and a leading + are fine).",
   store_assignment_required: "At least one store is required.",
-  invalid_store_count: "A Service Manager or Technician must have exactly one store.",
+  invalid_store_count: "A Store Manager or Technician/Demonstrator must have exactly one store.",
   invalid_store_id: "One or more selected stores no longer exist.",
   email_already_registered: "That email is already registered.",
   not_found: "That account is outside what you can manage.",
@@ -219,7 +219,7 @@ export default function TeamPageClient({
       <section aria-labelledby="user-list-heading">
         <div className="section-header">
           <h2 id="user-list-heading">
-            {callerRole === "super_admin" ? "All staff accounts" : "Service Managers and Technicians in your stores"}
+            {callerRole === "super_admin" ? "All staff accounts" : "Store Managers and Technicians/Demonstrators in your stores"}
           </h2>
           <button type="button" onClick={openCreateModal}>
             Add staff
@@ -242,8 +242,8 @@ export default function TeamPageClient({
               <option value="">All roles</option>
               <option value="super_admin">Super Admin</option>
               <option value="admin">Admin</option>
-              <option value="service_manager">Store Service Manager</option>
-              <option value="technician">Technician</option>
+              <option value="service_manager">Store Manager</option>
+              <option value="technician">Technician/Demonstrator</option>
             </select>
           </div>
           <div className="list-toolbar__field">
@@ -392,8 +392,8 @@ export default function TeamPageClient({
               ) : (
                 <select id="role" value={formRole} onChange={(e) => setFormRole(e.target.value as typeof formRole)}>
                   {callerRole === "super_admin" && <option value="admin">Admin</option>}
-                  <option value="service_manager">Store Service Manager</option>
-                  <option value="technician">Technician</option>
+                  <option value="service_manager">Store Manager</option>
+                  <option value="technician">Technician/Demonstrator</option>
                 </select>
               )}
             </div>

@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
   // can't create another Admin, and only a Super Admin's own seeding step creates one.
   if (caller.role === "admin" && role !== "service_manager" && role !== "technician") {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "An Admin can only create Service Manager or Technician accounts." } },
+      { error: { code: "forbidden", message: "An Admin can only create Store Manager or Technician/Demonstrator accounts." } },
       { status: 403 },
     );
   }
@@ -159,7 +159,7 @@ export async function POST(request: NextRequest) {
       {
         error: {
           code: "invalid_store_count",
-          message: "A Service Manager or Technician must have exactly one store.",
+          message: "A Store Manager or Technician/Demonstrator must have exactly one store.",
         },
       },
       { status: 400 },

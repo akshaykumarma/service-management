@@ -92,7 +92,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
   if (actor.role === "admin" && patch.role !== undefined && patch.role !== "service_manager" && patch.role !== "technician") {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "An Admin can only assign the Service Manager or Technician role." } },
+      { error: { code: "forbidden", message: "An Admin can only assign the Store Manager or Technician/Demonstrator role." } },
       { status: 403 },
     );
   }
@@ -107,7 +107,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       {
         error: {
           code: "invalid_store_count",
-          message: "A Service Manager or Technician must have exactly one store.",
+          message: "A Store Manager or Technician/Demonstrator must have exactly one store.",
         },
       },
       { status: 400 },
