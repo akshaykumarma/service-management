@@ -86,7 +86,7 @@ const DEMO_STATUS: Record<string, string> = {
 const MESSAGE_LABELS: Record<string, string> = {
   ticket_created: "ticket created",
   completion: "ready for pickup",
-  otp: "delivery OTP",
+  otp: "one-time code (delivery or demo completion)",
   invoice: "invoice",
   demo_created: "demo booked",
   demo_completed: "demo completed",

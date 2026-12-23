@@ -328,9 +328,10 @@ export const notifications = pgTable("notifications", {
 
 export const otpVerifications = pgTable("otp_verifications", {
   id: uuid("id").primaryKey().defaultRandom(),
-  ticketId: uuid("ticket_id")
-    .notNull()
-    .references(() => tickets.id, { onDelete: "cascade" }),
+  // Exactly one of these is set: a service ticket's delivery code, or a demo ticket's
+  // completion code (owner decision, 2026-12; enforced by a check constraint in 0023).
+  ticketId: uuid("ticket_id").references(() => tickets.id, { onDelete: "cascade" }),
+  demoTicketId: uuid("demo_ticket_id").references(() => demoTickets.id, { onDelete: "cascade" }),
   codeHash: text("code_hash").notNull(),
   issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),

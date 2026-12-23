@@ -5,7 +5,12 @@ import type { StaffRole } from "@/lib/tickets/status-transitions";
 import { triggerDemoCompletedNotification } from "@/lib/notifications/send-demo-customer";
 
 export type DemoStatus = "new" | "assigned" | "in_progress" | "completed" | "cancelled";
-export type DemoTransitionError = "invalid_transition" | "comment_required" | "role_not_permitted" | "technician_required";
+export type DemoTransitionError =
+  | "invalid_transition"
+  | "comment_required"
+  | "role_not_permitted"
+  | "technician_required"
+  | "otp_required";
 
 export const DEMO_STATUSES: DemoStatus[] = ["new", "assigned", "in_progress", "completed", "cancelled"];
 
@@ -20,6 +25,9 @@ const ORDER: Exclude<DemoStatus, "cancelled">[] = ["new", "assigned", "in_progre
  *   backward moves need a comment.
  * - Cancelled needs a comment, is Admin/Super Admin only, can't follow Completed, and is
  *   terminal.
+ * - Completed is reached by the customer's code (owner decision, 2026-12): the
+ *   complete/verify route passes viaOtp. Otherwise only an Admin/Super Admin may complete
+ *   directly, with a comment saying why (e.g. the customer has no WhatsApp).
  */
 export function checkDemoTransition(input: {
   role: StaffRole;
@@ -27,8 +35,10 @@ export function checkDemoTransition(input: {
   toStatus: DemoStatus;
   comment: string | null;
   hasTechnician: boolean;
+  /** True only when the customer's completion code has just been verified. */
+  viaOtp?: boolean;
 }): DemoTransitionError | null {
-  const { role, fromStatus, toStatus, comment, hasTechnician } = input;
+  const { role, fromStatus, toStatus, comment, hasTechnician, viaOtp } = input;
 
   if (fromStatus === "cancelled" || fromStatus === toStatus) return "invalid_transition";
   if (!(DEMO_STATUSES as string[]).includes(toStatus)) return "invalid_transition";
@@ -50,6 +60,11 @@ export function checkDemoTransition(input: {
   const fromIdx = ORDER.indexOf(fromStatus as (typeof ORDER)[number]);
   const toIdx = ORDER.indexOf(toStatus as (typeof ORDER)[number]);
   if (toIdx < fromIdx && !comment) return "comment_required";
+
+  if (toStatus === "completed" && !viaOtp) {
+    if (role !== "admin" && role !== "super_admin") return "otp_required";
+    if (!comment) return "comment_required";
+  }
   return null;
 }
 

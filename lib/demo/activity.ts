@@ -72,6 +72,7 @@ export async function getDemoActivity(demoTicketId: string): Promise<DemoActivit
     demo_assignment: "WhatsApp to technician",
     demo_created: "WhatsApp to customer: demo booked",
     demo_completed: "WhatsApp to customer: demo completed",
+    otp: "WhatsApp to customer: completion code",
   };
   const sent = await db.select().from(notifications).where(eq(notifications.demoTicketId, demoTicketId));
   for (const n of sent) {

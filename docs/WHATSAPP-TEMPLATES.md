@@ -60,7 +60,8 @@ Samples: 1 `Lakshmi N` · 2 `Usha Janome Allure` · 3 `BLP-2026-00031` · 4 `Shu
 
 ## 3. `delivery_otp` — **Authentication**
 
-Sent at delivery with the one-time code. Meta writes the wording of authentication templates
+Sent at delivery with the one-time code, and when a demo is being completed (the customer
+confirms the demo with the code). Meta writes the wording of authentication templates
 itself — you only choose the options:
 
 - Code delivery: **Copy code**

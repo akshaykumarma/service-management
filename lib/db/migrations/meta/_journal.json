@@ -162,6 +162,13 @@
       "when": 1796992948788,
       "tag": "0022_admins_get_every_store",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798028478577,
+      "tag": "0023_demo_completion_otp",
+      "breakpoints": true
     }
   ]
 }

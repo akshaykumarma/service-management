@@ -9,6 +9,7 @@ const STATUS_CODE_FOR_ERROR = {
   comment_required: 400,
   technician_required: 400,
   role_not_permitted: 403,
+  otp_required: 409,
 } as const;
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {

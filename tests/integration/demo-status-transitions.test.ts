@@ -5,7 +5,7 @@ import type { StaffRole } from "@/lib/tickets/status-transitions";
 const check = (
   fromStatus: DemoStatus,
   toStatus: DemoStatus,
-  opts: { role?: StaffRole; comment?: string | null; hasTechnician?: boolean } = {},
+  opts: { role?: StaffRole; comment?: string | null; hasTechnician?: boolean; viaOtp?: boolean } = {},
 ) =>
   checkDemoTransition({
     role: opts.role ?? "service_manager",
@@ -13,12 +13,25 @@ const check = (
     toStatus,
     comment: opts.comment ?? null,
     hasTechnician: opts.hasTechnician ?? true,
+    viaOtp: opts.viaOtp,
   });
 
 describe("demo ticket state machine (specs/008-demo-board/data-model.md)", () => {
   it("allows one-step forward moves without a comment", () => {
     expect(check("assigned", "in_progress")).toBeNull();
-    expect(check("in_progress", "completed")).toBeNull();
+    expect(check("in_progress", "completed", { viaOtp: true })).toBeNull();
+  });
+
+  it("completes a demo only with the customer's code, except an Admin/Super Admin with a comment", () => {
+    for (const role of ["service_manager", "technician"] as const) {
+      expect(check("in_progress", "completed", { role })).toBe("otp_required");
+      expect(check("in_progress", "completed", { role, comment: "no WhatsApp" })).toBe("otp_required");
+      expect(check("in_progress", "completed", { role, viaOtp: true })).toBeNull();
+    }
+    for (const role of ["admin", "super_admin"] as const) {
+      expect(check("in_progress", "completed", { role })).toBe("comment_required");
+      expect(check("in_progress", "completed", { role, comment: "Customer has no WhatsApp" })).toBeNull();
+    }
   });
 
   it("reaches Assigned only with a technician, and never moves to New by status", () => {
@@ -28,7 +41,7 @@ describe("demo ticket state machine (specs/008-demo-board/data-model.md)", () =>
   });
 
   it("lets an assigned demo jump forward (e.g. Assigned → Completed), but not without a technician", () => {
-    expect(check("assigned", "completed")).toBeNull();
+    expect(check("assigned", "completed", { viaOtp: true })).toBeNull();
     expect(check("new", "completed", { hasTechnician: false })).toBe("technician_required");
     expect(check("new", "in_progress", { hasTechnician: false })).toBe("technician_required");
   });

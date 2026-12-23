@@ -109,7 +109,8 @@ describe("WhatsApp to the customer for demo tickets", () => {
       );
 
     expect((await move("in_progress")).status).toBe(200);
-    expect((await move("completed")).status).toBe(200);
+    // An Admin may complete directly with a reason (others use the customer's code).
+    expect((await move("completed", "Customer confirmed in person")).status).toBe(200);
     const [msg] = await waitFor(async () => {
       const rows = await customerMessages(ticket.id);
       return rows.length ? rows : null;
@@ -135,7 +136,7 @@ describe("WhatsApp to the customer for demo tickets", () => {
     expect(staffPdf.status).toBe(200);
 
     expect((await move("in_progress", "customer asked for another look")).status).toBe(200);
-    expect((await move("completed")).status).toBe(200);
+    expect((await move("completed", "Done again")).status).toBe(200);
     await new Promise((resolve) => setTimeout(resolve, 700));
     expect(await customerMessages(ticket.id)).toHaveLength(1);
 
