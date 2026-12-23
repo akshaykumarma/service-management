@@ -336,6 +336,9 @@ export const otpVerifications = pgTable("otp_verifications", {
   issuedAt: timestamp("issued_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   resendUsed: boolean("resend_used").notNull().default(false),
+  // How many times this attempt's code has been resent (owner request, 2026-12: up to
+  // MAX_RESENDS); resend_used turns true once the last allowed resend has gone out.
+  resendCount: integer("resend_count").notNull().default(0),
   failedAttempts: integer("failed_attempts").notNull().default(0),
   locked: boolean("locked").notNull().default(false),
   verifiedAt: timestamp("verified_at", { withTimezone: true }),

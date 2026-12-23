@@ -8,6 +8,8 @@ import { otpVerifications } from "@/lib/db/schema";
 // that window (was 10 minutes, FR-008).
 const OTP_VALIDITY_MS = 48 * 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000; // FR-009
+/** Resends allowed per code (owner request, 2026-12; was 1). Each one is a paid WhatsApp message. */
+export const MAX_RESENDS = 3;
 const MAX_FAILED_ATTEMPTS = 3; // FR-012
 
 export function generateOtpCode(): string {
@@ -143,7 +145,7 @@ export async function resendOtp(ticketId: string, subject: OtpSubject = "service
   if (!row || row.locked || row.verifiedAt) {
     return { result: "no_active_attempt" };
   }
-  if (row.resendUsed) return { result: "already_used" };
+  if (row.resendUsed || row.resendCount >= MAX_RESENDS) return { result: "already_used" };
 
   const elapsedMs = Date.now() - row.issuedAt.getTime();
   if (elapsedMs < RESEND_COOLDOWN_MS) {
@@ -158,9 +160,10 @@ export async function resendOtp(ticketId: string, subject: OtpSubject = "service
     issuedAt,
     expiresAt: new Date(issuedAt.getTime() + OTP_VALIDITY_MS),
     failedAttempts: row.failedAttempts,
-    // This new row IS the resend — marking it used here (not the prior row) is what
-    // blocks a second resend, since latestRow() always resolves to this one from now on.
-    resendUsed: true,
+    // This new row IS the resend and carries the running count (latestRow() always resolves
+    // to it from now on); resend_used marks that no resends are left.
+    resendCount: row.resendCount + 1,
+    resendUsed: row.resendCount + 1 >= MAX_RESENDS,
   });
   return { result: "sent", code };
 }
@@ -175,11 +178,17 @@ export async function isOtpLocked(ticketId: string, subject: OtpSubject = "servi
 export async function otpAttemptState(
   ticketId: string,
   subject: OtpSubject = "service",
-): Promise<{ state: "none" | "active" | "locked" | "verified"; resendUsed: boolean; issuedAt: Date | null }> {
+): Promise<{
+  state: "none" | "active" | "locked" | "verified";
+  resendUsed: boolean;
+  resendCount: number;
+  issuedAt: Date | null;
+}> {
   const row = await latestRow(ticketId, subject);
-  if (!row) return { state: "none", resendUsed: false, issuedAt: null };
-  if (row.verifiedAt) return { state: "verified", resendUsed: row.resendUsed, issuedAt: row.issuedAt };
-  if (row.locked) return { state: "locked", resendUsed: row.resendUsed, issuedAt: row.issuedAt };
-  if (row.expiresAt.getTime() <= Date.now() && row.resendUsed) return { state: "locked", resendUsed: true, issuedAt: row.issuedAt };
-  return { state: "active", resendUsed: row.resendUsed, issuedAt: row.issuedAt };
+  if (!row) return { state: "none", resendUsed: false, resendCount: 0, issuedAt: null };
+  const base = { resendUsed: row.resendUsed || row.resendCount >= MAX_RESENDS, resendCount: row.resendCount, issuedAt: row.issuedAt };
+  if (row.verifiedAt) return { state: "verified", ...base };
+  if (row.locked) return { state: "locked", ...base };
+  if (row.expiresAt.getTime() <= Date.now() && base.resendUsed) return { state: "locked", ...base };
+  return { state: "active", ...base };
 }

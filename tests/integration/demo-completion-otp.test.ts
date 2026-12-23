@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { resetDb } from "../helpers/db";
 import { createDemoTicket, createStore, createUser } from "../helpers/factories";
 import { jsonRequest, loginAs } from "../helpers/http";
@@ -93,16 +93,22 @@ describe("completing a demo with the customer's code (owner decision, 2026-12)",
     expect((await res.json()).error.code).toBe("technician_required");
   });
 
-  it("allows one resend after the cooldown", async () => {
+  it("allows up to 3 resends, each after the cooldown", async () => {
     const { ticket, start, params, cookie } = await setup();
     await start();
     const resend = () => resendPOST(jsonRequest(`/api/demo-tickets/${ticket.id}/complete/resend`, { method: "POST", cookie }), params);
     expect((await resend()).status).toBe(429); // within 60 seconds
-    await db
-      .update(otpVerifications)
-      .set({ issuedAt: new Date(Date.now() - 2 * 60 * 1000) })
-      .where(eq(otpVerifications.demoTicketId, ticket.id));
-    expect((await resend()).status).toBe(202);
+    // Move every code 61s into the past, keeping their order (the newest stays newest).
+    const passCooldown = () =>
+      db
+        .update(otpVerifications)
+        .set({ issuedAt: sql`${otpVerifications.issuedAt} - interval '61 seconds'` })
+        .where(eq(otpVerifications.demoTicketId, ticket.id));
+    for (let i = 0; i < 3; i++) {
+      await passCooldown();
+      expect((await resend()).status).toBe(202);
+    }
+    await passCooldown();
     expect((await resend()).status).toBe(409);
   });
 

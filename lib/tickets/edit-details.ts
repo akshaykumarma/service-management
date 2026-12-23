@@ -3,7 +3,8 @@ import { db } from "@/lib/db/client";
 import { tickets } from "@/lib/db/schema";
 import { writeAuditLog } from "@/lib/auth/audit";
 import { resolveCustomer } from "@/lib/tickets/customer";
-import { hasActiveOtpAttempt } from "@/lib/delivery/otp";
+import { hasActiveOtpAttempt, issueOtp } from "@/lib/delivery/otp";
+import { enqueueOtpSend } from "@/lib/delivery/send-otp-message";
 
 export const EDITABLE_DETAIL_FIELDS = [
   "customerName",
@@ -39,8 +40,7 @@ export const DETAIL_FIELD_LABELS: Record<EditableDetailField, string> = {
 export type EditDetailsError =
   | { code: "ticket_locked" }
   | { code: "missing_required_field"; field: EditableDetailField }
-  | { code: "invalid_field"; field: string }
-  | { code: "phone_locked_during_delivery" };
+  | { code: "invalid_field"; field: string };
 
 type Ticket = typeof tickets.$inferSelect;
 
@@ -56,7 +56,7 @@ export async function editTicketDetails(
   ticket: Ticket,
   input: Record<string, unknown>,
   actorId: string,
-): Promise<{ ticket: Ticket } | { error: EditDetailsError }> {
+): Promise<{ ticket: Ticket; codeSentTo?: string } | { error: EditDetailsError }> {
   if (LOCKED_STATUSES.has(ticket.status)) return { error: { code: "ticket_locked" } };
 
   const changes: Partial<Record<EditableDetailField, string | null>> = {};
@@ -77,11 +77,9 @@ export async function editTicketDetails(
 
   if (Object.keys(changes).length === 0) return { ticket };
 
-  // An OTP is out to the current number; changing it mid-attempt would strand that code.
-  // The delivery section's own "correct phone & retry" flow handles that case instead.
-  if (changes.customerPhone !== undefined && (await hasActiveOtpAttempt(ticket.id))) {
-    return { error: { code: "phone_locked_during_delivery" } };
-  }
+  // A delivery code may already be out to the old number (owner request, 2026-12: the
+  // number can be corrected during delivery). Then a fresh code goes to the new number.
+  const resendToNewPhone = changes.customerPhone !== undefined && (await hasActiveOtpAttempt(ticket.id));
 
   const updated = await db.transaction(async (tx) => {
     // Required fields were checked non-empty above; only customerAltPhone can be null.
@@ -108,5 +106,10 @@ export async function editTicketDetails(
     return row;
   });
 
+  if (resendToNewPhone) {
+    const { code } = await issueOtp(updated.id);
+    await enqueueOtpSend(updated, code);
+    return { ticket: updated, codeSentTo: updated.customerPhone };
+  }
   return { ticket: updated };
 }

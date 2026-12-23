@@ -37,7 +37,7 @@ describe("Reports ticket-details export (post-v1 product feedback)", () => {
     const res = await get("format=xlsx");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    expect(res.headers.get("content-disposition")).toMatch(/tickets-report-\d{4}-\d{2}-\d{2}\.xlsx/);
+    expect(res.headers.get("content-disposition")).toMatch(/tickets-report-\d{2}-\d{2}-\d{4}\.xlsx/);
 
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await res.arrayBuffer());
