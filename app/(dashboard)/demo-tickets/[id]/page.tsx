@@ -8,6 +8,7 @@ import SearchableSelect from "@/components/searchable-select";
 import SelfAssignControl from "@/components/self-assign-control";
 import DemoCompletionCard from "@/components/demo-completion-card";
 import DateInput from "@/components/date-input";
+import { IconButton } from "@/components/action-icons";
 
 interface DemoTicketDetail {
   id: string;
@@ -116,6 +117,8 @@ export default function DemoTicketPage() {
   const [demoHistory, setDemoHistory] = useState<DemoHistory | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [detailsNotice, setDetailsNotice] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [tab, setTab] = useState<"overview" | "activity">("overview");
@@ -139,11 +142,23 @@ export default function DemoTicketPage() {
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/demo-tickets/${params.id}`);
+    let res: Response;
+    try {
+      res = await fetch(`/api/demo-tickets/${params.id}`);
+    } catch {
+      setLoadError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
     if (res.status === 404) {
       setNotFound(true);
       return;
     }
+    if (!res.ok) {
+      // Never sit on "Loading…" forever: say the ticket couldn't be loaded.
+      setLoadError(`This ticket couldn't be loaded (server error ${res.status}). Try again, or tell your administrator.`);
+      return;
+    }
+    setLoadError(null);
     const body = await res.json();
     setTicket(body.ticket);
     setDemoHistory(body.demoHistory);
@@ -259,7 +274,9 @@ export default function DemoTicketPage() {
     setSavingDetails(true);
     try {
       // The ticket's own (possibly now inactive) demo service isn't re-validated unless it changes.
-      const payload: Partial<Draft> = { ...draft };
+      // A Technician/Demonstrator may change only the customer's name and phone.
+      const payload: Partial<Draft> =
+        role === "technician" ? { customerName: draft.customerName, customerPhone: draft.customerPhone } : { ...draft };
       if (payload.demoServiceId === ticket.demoServiceId) delete payload.demoServiceId;
       const res = await fetch(`/api/demo-tickets/${params.id}`, {
         method: "PATCH",
@@ -267,7 +284,9 @@ export default function DemoTicketPage() {
         body: JSON.stringify(payload),
       });
       if (res.ok) {
+        const saved = await res.json().catch(() => null);
         setEditing(false);
+        setDetailsNotice(saved?.codeSentTo ? `A new completion code was sent to ${saved.codeSentTo}.` : null);
         await load();
         return;
       }
@@ -297,6 +316,18 @@ export default function DemoTicketPage() {
     return (
       <main>
         <p>No such demo ticket.</p>
+      </main>
+    );
+  }
+  if (!ticket && loadError) {
+    return (
+      <main>
+        <p role="alert" className="form-error">
+          {loadError}
+        </p>
+        <button type="button" onClick={() => load()}>
+          Try again
+        </button>
       </main>
     );
   }
@@ -367,14 +398,29 @@ export default function DemoTicketPage() {
             <section className="card" aria-labelledby="demo-details-heading">
               <div className="card__header">
                 <h2 id="demo-details-heading">Customer &amp; demo</h2>
-                {canManage && !locked && !editing && (
-                  <button type="button" onClick={startEditing}>
-                    Edit details
-                  </button>
+                {role !== null && !locked && !editing && (
+                  <IconButton icon="edit" label="Edit details" onClick={startEditing} />
+                )}
+                {editing && (
+                  <span className="card__header-actions">
+                    <IconButton icon="close" label="Cancel editing" onClick={() => setEditing(false)} disabled={savingDetails} />
+                    <IconButton
+                      icon="check"
+                      label="Save details"
+                      primary
+                      submitForm="demo-details-form"
+                      disabled={savingDetails}
+                    />
+                  </span>
                 )}
               </div>
+              {detailsNotice && !editing && (
+                <p role="status" className="muted">
+                  {detailsNotice}
+                </p>
+              )}
               {editing && draft ? (
-                <form onSubmit={handleSaveDetails} noValidate className="details-form">
+                <form id="demo-details-form" onSubmit={handleSaveDetails} noValidate className="details-form">
                   {(
                     [
                       ["customerName", "Customer name", "text"],
@@ -388,20 +434,36 @@ export default function DemoTicketPage() {
                       <label htmlFor={`edit-${key}`} className="required">
                         {label}
                       </label>
-                      <input id={`edit-${key}`} type={type} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
+                      <input
+                        id={`edit-${key}`}
+                        type={type}
+                        value={draft[key]}
+                        readOnly={role === "technician" && key !== "customerName" && key !== "customerPhone"}
+                        onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+                      />
                     </div>
                   ))}
                   <div>
                     <label htmlFor="edit-demoDate" className="required">
                       Demo date
                     </label>
-                    <DateInput id="edit-demoDate" value={draft.demoDate} onChange={(e) => setDraft({ ...draft, demoDate: e.target.value })} />
+                    <DateInput
+                      id="edit-demoDate"
+                      value={draft.demoDate}
+                      disabled={role === "technician"}
+                      onChange={(e) => setDraft({ ...draft, demoDate: e.target.value })}
+                    />
                   </div>
                   <div className="details-form__wide">
                     <label htmlFor="edit-demoServiceId" className="required">
                       Demo service
                     </label>
-                    <select id="edit-demoServiceId" value={draft.demoServiceId} onChange={(e) => setDraft({ ...draft, demoServiceId: e.target.value })}>
+                    <select
+                      id="edit-demoServiceId"
+                      value={draft.demoServiceId}
+                      disabled={role === "technician"}
+                      onChange={(e) => setDraft({ ...draft, demoServiceId: e.target.value })}
+                    >
                       {serviceOptions.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.name}
@@ -414,14 +476,6 @@ export default function DemoTicketPage() {
                       {editError}
                     </p>
                   )}
-                  <div className="details-form__wide card__actions">
-                    <button type="button" onClick={() => setEditing(false)} disabled={savingDetails}>
-                      Cancel
-                    </button>
-                    <button type="submit" disabled={savingDetails}>
-                      Save details
-                    </button>
-                  </div>
                 </form>
               ) : (
                 <dl className="detail-list">

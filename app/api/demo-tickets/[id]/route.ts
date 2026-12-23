@@ -55,17 +55,20 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
   const ticket = await loadAccessibleDemoTicket(caller, params.id);
   if (ticket instanceof NextResponse) return ticket;
-  if (caller.role === "technician") {
-    return NextResponse.json({ error: { code: "forbidden", message: "Technicians/Demonstrators cannot edit demo ticket details." } }, { status: 403 });
-  }
-
   const payload = await request.json();
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return NextResponse.json({ error: { code: "invalid_body" } }, { status: 400 });
+  }
+  // A Technician/Demonstrator may correct the customer's name and phone only (owner request, 2026-12).
+  if (caller.role === "technician" && Object.keys(payload).some((k) => k !== "customerName" && k !== "customerPhone")) {
+    return NextResponse.json(
+      { error: { code: "forbidden", message: "Technicians/Demonstrators can only edit the customer's name and phone number." } },
+      { status: 403 },
+    );
   }
   const result = await editDemoTicketDetails(ticket, payload, caller.id);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: EDIT_ERROR_STATUS[result.error.code] ?? 400 });
   }
-  return NextResponse.json({ ticket: result.ticket });
+  return NextResponse.json({ ticket: result.ticket, codeSentTo: result.codeSentTo ?? null });
 }

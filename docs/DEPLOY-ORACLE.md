@@ -203,8 +203,13 @@ As the Super Admin, in this order:
 cd ~/service-management
 git pull
 docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml build migrate
 docker compose -f docker-compose.prod.yml run --rm migrate
 ```
+
+`up -d --build` only rebuilds the running services (the app), not the one-off `migrate`
+tool, so `build migrate` is needed for it to see new database updates. Without it,
+`run --rm migrate` still prints "Migrations applied." but skips the new ones.
 
 **Nightly backups** (keeps 14 days in `~/backups`):
 

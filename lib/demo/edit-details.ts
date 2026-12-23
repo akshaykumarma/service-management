@@ -4,6 +4,8 @@ import { demoTickets } from "@/lib/db/schema";
 import { writeAuditLog } from "@/lib/auth/audit";
 import { resolveCustomer } from "@/lib/tickets/customer";
 import { demoDateBeforeReceived, findActiveDemoService, isValidIsoDate } from "@/lib/demo/create";
+import { hasActiveOtpAttempt, issueOtp } from "@/lib/delivery/otp";
+import { enqueueDemoOtpSend } from "@/lib/demo/completion-otp";
 
 export const DEMO_EDITABLE_FIELDS = [
   "customerName",
@@ -48,7 +50,7 @@ export async function editDemoTicketDetails(
   ticket: DemoTicket,
   input: Record<string, unknown>,
   actorId: string,
-): Promise<{ ticket: DemoTicket } | { error: EditDemoError }> {
+): Promise<{ ticket: DemoTicket; codeSentTo?: string } | { error: EditDemoError }> {
   if (LOCKED.has(ticket.status)) return { error: { code: "ticket_locked" } };
 
   const changes: Partial<Record<string, string>> = {};
@@ -98,5 +100,13 @@ export async function editDemoTicketDetails(
     });
     return row;
   });
+
+  // A completion code may already be out to the old number: send a fresh one to the new
+  // number (the same behaviour as a service delivery, owner request 2026-12).
+  if (changes.customerPhone !== undefined && (await hasActiveOtpAttempt(updated.id, "demo"))) {
+    const { code } = await issueOtp(updated.id, "demo");
+    await enqueueDemoOtpSend(updated, code);
+    return { ticket: updated, codeSentTo: updated.customerPhone };
+  }
   return { ticket: updated };
 }

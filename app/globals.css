@@ -3317,3 +3317,29 @@ button.date-input__button[type="button"]:hover:not(:disabled) {
   border: 0;
   padding: 0;
 }
+
+/* Filled icon button for a confirming action (e.g. save details). */
+button.icon-button--primary,
+button.icon-button--primary[type="submit"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+button.icon-button--primary:hover:not(:disabled) {
+  background: var(--color-primary-dark);
+  color: #fff;
+}
+
+.card__header-actions {
+  display: inline-flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.details-form input[readonly],
+.details-form textarea[readonly] {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}

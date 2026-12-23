@@ -198,6 +198,7 @@ export default function TicketDetailPage() {
   const [overrideError, setOverrideError] = useState<string | null>(null);
   const [overriding, setOverriding] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [toStatus, setToStatus] = useState("");
   const [comment, setComment] = useState("");
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -232,11 +233,23 @@ export default function TicketDetailPage() {
   const [auditTrail, setAuditTrail] = useState<AuditTrailEntry[]>([]);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/tickets/${params.id}`);
+    let res: Response;
+    try {
+      res = await fetch(`/api/tickets/${params.id}`);
+    } catch {
+      setLoadError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
     if (res.status === 404) {
       setNotFound(true);
       return;
     }
+    if (!res.ok) {
+      // Never sit on "Loading…" forever: say the ticket couldn't be loaded.
+      setLoadError(`This ticket couldn't be loaded (server error ${res.status}). Try again, or tell your administrator.`);
+      return;
+    }
+    setLoadError(null);
     const body = await res.json();
     setTicket(body.ticket);
     setTaxRateInput(Number(body.ticket.taxRate).toString());
@@ -611,13 +624,24 @@ export default function TicketDetailPage() {
     setDetailsError(null);
     setSavingDetails(true);
     try {
+      // A Technician/Demonstrator may change only the customer's name and phone numbers.
+      const payload =
+        role === "technician"
+          ? {
+              customerName: detailsDraft.customerName,
+              customerPhone: detailsDraft.customerPhone,
+              customerAltPhone: detailsDraft.customerAltPhone,
+            }
+          : detailsDraft;
       const res = await fetch(`/api/tickets/${params.id}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(detailsDraft),
+        body: JSON.stringify(payload),
       });
       if (res.ok) {
+        const saved = await res.json().catch(() => null);
         setEditingDetails(false);
+        if (saved?.codeSentTo) setResendMessage(`A new delivery code was sent to ${saved.codeSentTo}.`);
         await load();
         return;
       }
@@ -640,6 +664,18 @@ export default function TicketDetailPage() {
     );
   }
 
+  if (!ticket && loadError) {
+    return (
+      <main>
+        <p role="alert" className="form-error">
+          {loadError}
+        </p>
+        <button type="button" onClick={() => load()}>
+          Try again
+        </button>
+      </main>
+    );
+  }
   if (!ticket) {
     return (
       <main>
@@ -648,7 +684,10 @@ export default function TicketDetailPage() {
     );
   }
 
-  const canEditDetails = role !== null && role !== "technician" && !DETAILS_LOCKED_STATUSES.has(ticket.status);
+  // Everyone with access to the ticket can correct it; a Technician/Demonstrator only the
+  // customer's name and phone numbers (the machine fields stay read-only for them).
+  const canEditDetails = role !== null && !DETAILS_LOCKED_STATUSES.has(ticket.status);
+  const machineFieldsReadOnly = role === "technician";
   const showDelivery = ticket.status === "completed" || delivery?.activeAttempt || delivery?.locked || otpOutcome !== null;
   const tabs: { id: Tab; label: string }[] = [
     { id: "overview", label: "Overview" },
@@ -711,13 +750,28 @@ export default function TicketDetailPage() {
               <div className="card__header">
                 <h2 id="details-heading">Customer &amp; machine</h2>
                 {canEditDetails && !editingDetails && (
-                  <button type="button" onClick={startEditingDetails}>
-                    Edit details
-                  </button>
+                  <IconButton icon="edit" label="Edit details" onClick={startEditingDetails} />
+                )}
+                {editingDetails && (
+                  <span className="card__header-actions">
+                    <IconButton
+                      icon="close"
+                      label="Cancel editing"
+                      onClick={() => setEditingDetails(false)}
+                      disabled={savingDetails}
+                    />
+                    <IconButton
+                      icon="check"
+                      label="Save details"
+                      primary
+                      submitForm="ticket-details-form"
+                      disabled={savingDetails}
+                    />
+                  </span>
                 )}
               </div>
               {editingDetails && detailsDraft ? (
-                <form onSubmit={handleSaveDetails} noValidate className="details-form">
+                <form id="ticket-details-form" onSubmit={handleSaveDetails} noValidate className="details-form">
                   <div>
                     <label htmlFor="editCustomerName" className="required">
                       Customer name
@@ -752,6 +806,7 @@ export default function TicketDetailPage() {
                     </label>
                     <input
                       id="editMachineModel"
+                      readOnly={machineFieldsReadOnly}
                       value={detailsDraft.machineModel}
                       onChange={(e) => setDetailsDraft({ ...detailsDraft, machineModel: e.target.value })}
                     />
@@ -762,6 +817,7 @@ export default function TicketDetailPage() {
                     </label>
                     <input
                       id="editSerialNumber"
+                      readOnly={machineFieldsReadOnly}
                       value={detailsDraft.serialNumber}
                       onChange={(e) => setDetailsDraft({ ...detailsDraft, serialNumber: e.target.value })}
                     />
@@ -772,6 +828,7 @@ export default function TicketDetailPage() {
                     </label>
                     <textarea
                       id="editIssueDescription"
+                      readOnly={machineFieldsReadOnly}
                       rows={3}
                       value={detailsDraft.issueDescription}
                       onChange={(e) => setDetailsDraft({ ...detailsDraft, issueDescription: e.target.value })}
@@ -782,14 +839,6 @@ export default function TicketDetailPage() {
                       {detailsError}
                     </p>
                   )}
-                  <div className="details-form__wide card__actions">
-                    <button type="button" onClick={() => setEditingDetails(false)} disabled={savingDetails}>
-                      Cancel
-                    </button>
-                    <button type="submit" disabled={savingDetails}>
-                      Save details
-                    </button>
-                  </div>
                 </form>
               ) : (
                 <dl className="detail-list">
