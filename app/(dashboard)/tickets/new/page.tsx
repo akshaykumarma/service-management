@@ -7,6 +7,7 @@ import { todayInBusinessTimeZone } from "@/lib/tickets/received-date";
 import { formatDate } from "@/lib/format/date";
 import DemoTicketForm from "./demo-ticket-form";
 import CreatedTicketSummary from "@/components/created-ticket-summary";
+import DateInput from "@/components/date-input";
 
 interface Store {
   id: string;
@@ -355,9 +356,8 @@ function NewTicketForm() {
           <label htmlFor="receivedDate" className="required">
             Received date
           </label>
-          <input
+          <DateInput
             id="receivedDate"
-            type="date"
             required
             max={todayInBusinessTimeZone()}
             value={receivedDate}
@@ -367,9 +367,8 @@ function NewTicketForm() {
         </div>
         <div>
           <label htmlFor="estimatedPickupDate">Estimated delivery date (optional)</label>
-          <input
+          <DateInput
             id="estimatedPickupDate"
-            type="date"
             value={estimatedPickupDate}
             onChange={(e) => setEstimatedPickupDate(e.target.value)}
           />

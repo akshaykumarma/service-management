@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatDate } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
+import DateInput from "@/components/date-input";
 
 interface StoreOption {
   id: string;
@@ -224,9 +225,8 @@ export default function ReportsPage() {
             <label htmlFor="tableDateFrom" className="required">
               Filter from date
             </label>
-            <input
+            <DateInput
               id="tableDateFrom"
-              type="date"
               required
               value={tableDateFrom}
               onChange={(e) => setTableDateFrom(e.target.value)}
@@ -234,7 +234,7 @@ export default function ReportsPage() {
           </div>
           <div>
             <label htmlFor="tableDateTo">Filter to date (defaults to today)</label>
-            <input id="tableDateTo" type="date" value={tableDateTo} onChange={(e) => setTableDateTo(e.target.value)} />
+            <DateInput id="tableDateTo" value={tableDateTo} onChange={(e) => setTableDateTo(e.target.value)} />
           </div>
           <fieldset>
             <legend>Status (all shown if none selected)</legend>

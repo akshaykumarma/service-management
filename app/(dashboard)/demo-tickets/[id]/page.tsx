@@ -7,6 +7,7 @@ import { formatDate, formatDateTime } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
 import SelfAssignControl from "@/components/self-assign-control";
 import DemoCompletionCard from "@/components/demo-completion-card";
+import DateInput from "@/components/date-input";
 
 interface DemoTicketDetail {
   id: string;
@@ -394,7 +395,7 @@ export default function DemoTicketPage() {
                     <label htmlFor="edit-demoDate" className="required">
                       Demo date
                     </label>
-                    <input id="edit-demoDate" type="date" value={draft.demoDate} onChange={(e) => setDraft({ ...draft, demoDate: e.target.value })} />
+                    <DateInput id="edit-demoDate" value={draft.demoDate} onChange={(e) => setDraft({ ...draft, demoDate: e.target.value })} />
                   </div>
                   <div className="details-form__wide">
                     <label htmlFor="edit-demoServiceId" className="required">

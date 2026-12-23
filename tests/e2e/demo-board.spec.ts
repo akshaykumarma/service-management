@@ -68,7 +68,7 @@ test.describe("Demo Board (008-demo-board)", () => {
     await page.getByLabel("Invoice number").fill(`E2E-INV-${stamp}`);
     await expect(page.getByRole("alert").filter({ hasText: "3rd demo" })).toBeVisible();
     await page.getByLabel("Demo service").selectOption(service.demoService.id);
-    await page.getByLabel("Demo date").fill(new Date().toISOString().slice(0, 10));
+    await page.getByLabel("Demo date").fill(new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata" }));
     await page.getByRole("button", { name: "Create demo ticket anyway" }).click();
     await expect(page.getByRole("heading", { name: /Demo ticket created: [A-Z0-9]+-DEMO-\d{4}-\d{5}/ })).toBeVisible();
 
