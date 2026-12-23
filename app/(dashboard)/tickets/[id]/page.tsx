@@ -100,10 +100,6 @@ const RESEND_ERROR_MESSAGES: Record<string, string> = {
   resend_already_used: "This code has already been resent 3 times.",
 };
 
-const CORRECT_PHONE_ERROR_MESSAGES: Record<string, string> = {
-  no_send_failure_to_correct: "There is no OTP send failure to correct right now.",
-};
-
 const OVERRIDE_ERROR_MESSAGES: Record<string, string> = {
   correction_not_yet_attempted: "A phone correction must be attempted (and fail) before overriding.",
 };
@@ -193,18 +189,10 @@ export default function TicketDetailPage() {
   const [verifying, setVerifying] = useState(false);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
-  // Correcting the customer's name / mobile during delivery (owner request, 2026-12).
-  const [contactName, setContactName] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
-  const [savingContact, setSavingContact] = useState(false);
-  const [contactMessage, setContactMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [reinitiateError, setReinitiateError] = useState<string | null>(null);
   const [reinitiating, setReinitiating] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const [correctedPhone, setCorrectedPhone] = useState("");
-  const [correctPhoneError, setCorrectPhoneError] = useState<string | null>(null);
-  const [correctingPhone, setCorrectingPhone] = useState(false);
   const [overrideReason, setOverrideReason] = useState("");
   const [overrideError, setOverrideError] = useState<string | null>(null);
   const [overriding, setOverriding] = useState(false);
@@ -265,8 +253,6 @@ export default function TicketDetailPage() {
     setTicket(body.ticket);
     setTaxRateInput(Number(body.ticket.taxRate).toString());
     setTechnicianSelection(body.ticket.assignedTechnicianId ?? "");
-    setContactName(body.ticket.customerName ?? "");
-    setContactPhone(body.ticket.customerPhone ?? "");
     if (lastLoadedStatus.current !== body.ticket.status) {
       lastLoadedStatus.current = body.ticket.status;
       setToStatus(body.ticket.status);
@@ -398,39 +384,6 @@ export default function TicketDetailPage() {
     }
   }
 
-  async function handleSaveContact(e: React.FormEvent) {
-    e.preventDefault();
-    if (!ticket) return;
-    setContactMessage(null);
-    const body: Record<string, string> = {};
-    if (contactName.trim() && contactName.trim() !== ticket.customerName) body.customerName = contactName.trim();
-    if (contactPhone.trim() && contactPhone.trim() !== ticket.customerPhone) body.customerPhone = contactPhone.trim();
-    if (Object.keys(body).length === 0) {
-      setContactMessage({ text: "Nothing to change.", ok: true });
-      return;
-    }
-    setSavingContact(true);
-    try {
-      const res = await fetch(`/api/tickets/${params.id}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setContactMessage({ text: json?.error?.message ?? "Could not save the customer's details.", ok: false });
-        return;
-      }
-      setContactMessage({
-        text: json?.codeSentTo ? `Saved. A new code was sent to ${json.codeSentTo}.` : "Customer details saved.",
-        ok: true,
-      });
-      await load();
-    } finally {
-      setSavingContact(false);
-    }
-  }
-
   async function handleResendCode() {
     setResendMessage(null);
     setResending(true);
@@ -469,28 +422,6 @@ export default function TicketDetailPage() {
       );
     } finally {
       setReinitiating(false);
-    }
-  }
-
-  async function handleCorrectPhone(e: React.FormEvent) {
-    e.preventDefault();
-    setCorrectPhoneError(null);
-    setCorrectingPhone(true);
-    try {
-      const res = await fetch(`/api/tickets/${params.id}/deliver/correct-phone`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ correctedPhone }),
-      });
-      if (res.ok) {
-        setCorrectedPhone("");
-        await load();
-        return;
-      }
-      const body = await res.json();
-      setCorrectPhoneError(CORRECT_PHONE_ERROR_MESSAGES[body.error?.code] ?? "Could not correct the phone number.");
-    } finally {
-      setCorrectingPhone(false);
     }
   }
 
@@ -1065,69 +996,9 @@ export default function TicketDetailPage() {
                         </p>
                       )}
 
-                      <div className="card__subsection" aria-labelledby="delivery-contact-heading">
-                        <h3 id="delivery-contact-heading">Customer details</h3>
-                        <p className="muted">
-                          Wrong name or number? Correct it here. Changing the mobile number sends a new code to it.
-                        </p>
-                        <form onSubmit={handleSaveContact} noValidate>
-                          <div>
-                            <label htmlFor="deliveryCustomerName">Customer name</label>
-                            <input
-                              id="deliveryCustomerName"
-                              value={contactName}
-                              onChange={(e) => setContactName(e.target.value)}
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor="deliveryCustomerPhone">Mobile number</label>
-                            <input
-                              id="deliveryCustomerPhone"
-                              inputMode="tel"
-                              value={contactPhone}
-                              onChange={(e) => setContactPhone(e.target.value)}
-                            />
-                          </div>
-                          {contactMessage && (
-                            <p role={contactMessage.ok ? "status" : "alert"} className={contactMessage.ok ? "muted" : "form-error"}>
-                              {contactMessage.text}
-                            </p>
-                          )}
-                          <button type="submit" disabled={savingContact || !contactName.trim() || !contactPhone.trim()}>
-                            {contactPhone.trim() !== ticket.customerPhone ? "Save & send code" : "Save"}
-                          </button>
-                        </form>
-                      </div>
                     </>
                   ))}
 
-                {isAdminOrAbove && delivery?.sendFailed && (
-                  <div aria-labelledby="correct-phone-heading" className="card__subsection">
-                    <h3 id="correct-phone-heading">OTP send failed</h3>
-                    <p className="muted">The code could not be sent to the customer&apos;s phone. Correct it and retry.</p>
-                    <form onSubmit={handleCorrectPhone} noValidate>
-                      <div>
-                        <label htmlFor="correctedPhone" className="required">
-                          Corrected phone number
-                        </label>
-                        <input
-                          id="correctedPhone"
-                          required
-                          value={correctedPhone}
-                          onChange={(e) => setCorrectedPhone(e.target.value)}
-                        />
-                      </div>
-                      {correctPhoneError && (
-                        <p role="alert" aria-live="assertive" className="form-error">
-                          {correctPhoneError}
-                        </p>
-                      )}
-                      <button type="submit" disabled={correctingPhone || !correctedPhone}>
-                        Correct phone &amp; retry
-                      </button>
-                    </form>
-                  </div>
-                )}
 
                 {isAdminOrAbove && delivery?.canOverride && (
                   <div aria-labelledby="override-heading" className="card__subsection">
