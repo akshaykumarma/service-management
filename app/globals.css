@@ -3259,3 +3259,61 @@ button.placeholder-chip[type="button"]:hover:not(:disabled) {
 .csv-import p[role="alert"] {
   margin: 4px 0 0;
 }
+
+/* --- Date field that always shows dd/mm/yyyy (components/date-input.tsx) --- */
+
+.date-input {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+}
+
+.date-input input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding-right: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-input--invalid input[type="text"] {
+  border-color: var(--color-danger);
+}
+
+button.date-input__button[type="button"] {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+button.date-input__button[type="button"]:hover:not(:disabled) {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* The browser's own calendar is only used as a pop-up picker, anchored to the field. */
+.date-input__native {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+}

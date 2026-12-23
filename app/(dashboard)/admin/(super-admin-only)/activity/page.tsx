@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import DateInput from "@/components/date-input";
 
 interface ActivityEntry {
   id: string;
@@ -39,13 +40,15 @@ const ROLE_LABELS: Record<string, string> = {
   technician: "Technician/Demonstrator",
 };
 
-const dateTime = new Intl.DateTimeFormat("en-IN", {
+// dd/mm/yyyy, HH:mm in the stores' time zone — the app's one date format.
+const dateTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Kolkata",
   day: "2-digit",
-  month: "short",
+  month: "2-digit",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
+  hourCycle: "h23",
 });
 
 /** A short "Chrome on Android"-style label from a user-agent string. */
@@ -176,11 +179,11 @@ export default function LoginActivityPage() {
           </div>
           <div>
             <label htmlFor="activityFrom">From date</label>
-            <input id="activityFrom" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+            <DateInput id="activityFrom" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
           </div>
           <div>
             <label htmlFor="activityTo">To date</label>
-            <input id="activityTo" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+            <DateInput id="activityTo" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
           </div>
           {error && (
             <p role="alert" aria-live="assertive">

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createHmac } from "crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { resetDb } from "../helpers/db";
 import { createStore, createTicket, createUser } from "../helpers/factories";
@@ -204,27 +204,26 @@ describe("POST /api/tickets/:id/deliver/resend", () => {
     expect(body.error.retryAfterSeconds).toBeGreaterThan(0);
   });
 
-  it("409s resend_already_used on a second resend", async () => {
+  it("allows 3 resends (each after the cooldown), then 409s resend_already_used", async () => {
     const { ticket, cookie } = await setupCompletedTicket();
     await deliverPOST(jsonRequest(`/api/tickets/${ticket.id}/deliver`, { method: "POST", cookie }), { params: { id: ticket.id } });
-    await db
-      .update(otpVerifications)
-      .set({ issuedAt: new Date(Date.now() - 61_000) })
-      .where(eq(otpVerifications.ticketId, ticket.id));
+    const resend = () =>
+      resendPOST(jsonRequest(`/api/tickets/${ticket.id}/deliver/resend`, { method: "POST", cookie }), { params: { id: ticket.id } });
+    // Move every code 61s into the past, keeping their order (the newest stays newest).
+    const passCooldown = () =>
+      db
+        .update(otpVerifications)
+        .set({ issuedAt: sql`${otpVerifications.issuedAt} - interval '61 seconds'` })
+        .where(eq(otpVerifications.ticketId, ticket.id));
 
-    const first = await resendPOST(
-      jsonRequest(`/api/tickets/${ticket.id}/deliver/resend`, { method: "POST", cookie }),
-      { params: { id: ticket.id } },
-    );
-    expect(first.status).toBe(202);
-
-    const second = await resendPOST(
-      jsonRequest(`/api/tickets/${ticket.id}/deliver/resend`, { method: "POST", cookie }),
-      { params: { id: ticket.id } },
-    );
-    expect(second.status).toBe(409);
-    const body = await second.json();
-    expect(body.error.code).toBe("resend_already_used");
+    for (let i = 0; i < 3; i++) {
+      await passCooldown();
+      expect((await resend()).status).toBe(202);
+    }
+    await passCooldown();
+    const fourth = await resend();
+    expect(fourth.status).toBe(409);
+    expect((await fourth.json()).error.code).toBe("resend_already_used");
   });
 });
 

@@ -13,7 +13,7 @@ const ids = async (res: Response) => (await res.json()).tickets.map((t: { id: st
 describe("Demo Board data and status moves (008 US2)", () => {
   beforeEach(resetDb);
 
-  it("scopes the board like the Service Board: own store for a Service Manager, own assignments for a Technician", async () => {
+  it("scopes the board like the Service Board: own store for a Service Manager, own + unassigned for a Technician", async () => {
     const storeA = await createStore();
     const storeB = await createStore();
     const smA = await createUser({ role: "service_manager", storeIds: [storeA.id], password: "Correct123!" });
@@ -28,8 +28,13 @@ describe("Demo Board data and status moves (008 US2)", () => {
     expect(smIds.sort()).toEqual([mine.id, unassigned.id].sort());
     expect(smIds).not.toContain(foreign.id);
 
+    const otherTech = await createUser({ role: "technician", storeIds: [storeA.id] });
+    const theirs = await createDemoTicket({ storeId: storeA.id, createdBy: smA.id, status: "assigned", assignedTechnicianId: otherTech.id });
+
     const techIds = await ids(await listGET(jsonRequest("/api/demo-tickets", { cookie: await loginAs(tech.email, "Correct123!") })));
-    expect(techIds).toEqual([mine.id]);
+    expect(techIds.sort()).toEqual([mine.id, unassigned.id].sort());
+    expect(techIds).not.toContain(theirs.id);
+    expect(techIds).not.toContain(foreign.id);
   });
 
   it("shows Completed demos only for the current month and hides Cancelled unless asked", async () => {
@@ -67,7 +72,22 @@ describe("Demo Board data and status moves (008 US2)", () => {
     expect((await move(fresh.id, { toStatus: "completed" })).status).toBe(400); // no technician yet
     expect((await move(assigned.id, { toStatus: "in_progress" })).status).toBe(200);
     expect((await (await move(assigned.id, { toStatus: "assigned" })).json()).error.code).toBe("comment_required");
-    expect((await move(assigned.id, { toStatus: "completed" })).status).toBe(200);
+    // A Store Manager completes a demo through the customer's code, not a plain status move.
+    const direct = await move(assigned.id, { toStatus: "completed" });
+    expect(direct.status).toBe(409);
+    expect((await direct.json()).error.code).toBe("otp_required");
+    // An Admin can complete it directly, with a reason.
+    const admin = await createUser({ role: "admin", storeIds: [store.id], password: "Correct123!" });
+    const adminCookie = await loginAs(admin.email, "Correct123!");
+    const adminMove = await statusPATCH(
+      jsonRequest(`/api/demo-tickets/${assigned.id}/status`, {
+        method: "PATCH",
+        cookie: adminCookie,
+        body: { toStatus: "completed", comment: "Customer has no WhatsApp" },
+      }),
+      { params: { id: assigned.id } },
+    );
+    expect(adminMove.status).toBe(200);
     expect((await move(assigned.id, { toStatus: "cancelled", comment: "x" })).status).toBe(400);
 
     const rows = await db.select().from(demoTicketStatusHistory).where(eq(demoTicketStatusHistory.demoTicketId, assigned.id));

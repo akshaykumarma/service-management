@@ -10,6 +10,7 @@ import { lookupDemoHistory } from "@/lib/demo/history";
 import { triggerDemoCreatedNotification } from "@/lib/notifications/send-demo-customer";
 import { demoBoardCards, queryScopedDemoTickets } from "@/lib/demo/query";
 import type { DemoStatus } from "@/lib/demo/status-transitions";
+import { assignDemoTechnician } from "@/lib/demo/assign";
 
 /** The Demo Board's data (contracts/demo-tickets-api.md): same filters as GET /api/tickets. */
 export async function GET(request: NextRequest) {
@@ -59,9 +60,16 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const result = await createDemoTicket(payload, caller.id);
-  if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: CREATE_ERROR_STATUS[result.error.code] ?? 400 });
+  const created = await createDemoTicket(payload, caller.id);
+  if ("error" in created) {
+    return NextResponse.json({ error: created.error }, { status: CREATE_ERROR_STATUS[created.error.code] ?? 400 });
+  }
+  let result = created;
+  // A demo ticket a Technician/Demonstrator creates is theirs straight away (owner
+  // decision, 2026-12): assigned to them, New → Assigned, with the usual history and audit.
+  if (caller.role === "technician") {
+    const assigned = await assignDemoTechnician(created.ticket, caller.id, caller.id);
+    if ("ticket" in assigned) result = { ...created, ticket: assigned.ticket };
   }
 
   // The ticket is saved; a problem queueing the customer's WhatsApp mustn't fail the request.

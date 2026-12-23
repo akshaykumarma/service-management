@@ -5,6 +5,7 @@ import CreatedTicketSummary from "@/components/created-ticket-summary";
 import { todayInBusinessTimeZone } from "@/lib/tickets/received-date";
 import { formatDate } from "@/lib/format/date";
 import { freshNewTicketUrl } from "@/lib/tickets/new-ticket-url";
+import DateInput from "@/components/date-input";
 
 interface Option {
   id: string;
@@ -359,9 +360,8 @@ export default function DemoTicketForm({
         <label htmlFor="demoReceivedDate" className="required">
           Received date
         </label>
-        <input
+        <DateInput
           id="demoReceivedDate"
-          type="date"
           required
           max={todayInBusinessTimeZone()}
           value={receivedDate}
@@ -372,7 +372,7 @@ export default function DemoTicketForm({
         <label htmlFor="demoDate" className="required">
           Demo date
         </label>
-        <input id="demoDate" type="date" required min={receivedDate} value={demoDate} onChange={(e) => setDemoDate(e.target.value)} />
+        <DateInput id="demoDate" required min={receivedDate} value={demoDate} onChange={(e) => setDemoDate(e.target.value)} />
       </div>
       {error && (
         <p role="alert" aria-live="assertive" className="form-error">

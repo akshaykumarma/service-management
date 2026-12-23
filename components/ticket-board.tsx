@@ -27,6 +27,7 @@ import {
 } from "@/lib/board/auto-refresh";
 import MultiSelectDropdown from "@/components/multi-select-dropdown";
 import SearchableSelect from "@/components/searchable-select";
+import DateInput from "@/components/date-input";
 
 interface TicketCard {
   id: string;
@@ -680,11 +681,11 @@ export default function TicketBoard({ config }: { config: BoardConfig }) {
               <div id="board-more-filters" className="board-toolbar__more">
                 <div className="board-toolbar__field">
                   <label htmlFor="dateFrom">Created from</label>
-                  <input id="dateFrom" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                  <DateInput id="dateFrom" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
                 </div>
                 <div className="board-toolbar__field">
                   <label htmlFor="dateTo">Created to</label>
-                  <input id="dateTo" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+                  <DateInput id="dateTo" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
                 </div>
                 <div className="board-toolbar__field">
                   <label htmlFor="ticketIdFilter">Ticket ID</label>
@@ -797,10 +798,9 @@ export default function TicketBoard({ config }: { config: BoardConfig }) {
             <div className="list-filterbar__field">
               <span className="list-filterbar__label">Created date</span>
               <div className="list-filterbar__daterange">
-                <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="Start date" />
+                <DateInput value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="Start date" />
                 <span aria-hidden="true">–</span>
-                <input
-                  type="date"
+                <DateInput
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
                   aria-label="End date (defaults to today)"

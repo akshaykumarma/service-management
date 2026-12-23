@@ -76,7 +76,8 @@ test.describe("Board to report end-to-end (006-dashboard-reporting, US1-US5)", (
     await expect(page.locator('dt:has-text("Status") + dd')).toContainText("Completed");
 
     // Reports: the ticket must show up in the ticket-details table for today's range.
-    const today = new Date().toISOString().slice(0, 10);
+    // Date fields take dd/mm/yyyy, whatever the browser's locale.
+    const today = new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata" });
     await page.goto("/reports");
     await page.getByLabel("Filter by store").selectOption({ label: storeName });
     await page.getByLabel("Filter from date").fill(today);

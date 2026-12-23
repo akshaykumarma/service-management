@@ -5,6 +5,9 @@ import { useBreadcrumbLabel } from "@/components/breadcrumbs";
 import { useParams } from "next/navigation";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
+import SelfAssignControl from "@/components/self-assign-control";
+import DemoCompletionCard from "@/components/demo-completion-card";
+import DateInput from "@/components/date-input";
 
 interface DemoTicketDetail {
   id: string;
@@ -82,6 +85,8 @@ const STATUS_ERRORS: Record<string, string> = {
   invalid_transition: "That status change isn't allowed from the current status.",
   role_not_permitted: "Your role doesn't permit this status change.",
   technician_required: "Choose who is giving the demo (Demoed by) first — that moves the ticket to Assigned.",
+  otp_required:
+    "To complete a demo, use Complete demo: the customer confirms with a code sent to their WhatsApp. (An Admin can complete it directly with a comment.)",
 };
 
 const EDIT_ERRORS: Record<string, string> = {
@@ -112,6 +117,7 @@ export default function DemoTicketPage() {
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [role, setRole] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [tab, setTab] = useState<"overview" | "activity">("overview");
 
   const [toStatus, setToStatus] = useState("");
@@ -159,7 +165,10 @@ export default function DemoTicketPage() {
   useEffect(() => {
     fetch("/api/auth/session")
       .then((res) => res.json())
-      .then((body) => setRole(body.user?.role ?? null));
+      .then((body) => {
+        setRole(body.user?.role ?? null);
+        setUserId(body.user?.id ?? null);
+      });
     fetch("/api/catalogue/demo-services")
       .then((res) => (res.ok ? res.json() : { demoServices: [] }))
       .then((body) => setDemoServices(body.demoServices));
@@ -386,7 +395,7 @@ export default function DemoTicketPage() {
                     <label htmlFor="edit-demoDate" className="required">
                       Demo date
                     </label>
-                    <input id="edit-demoDate" type="date" value={draft.demoDate} onChange={(e) => setDraft({ ...draft, demoDate: e.target.value })} />
+                    <DateInput id="edit-demoDate" value={draft.demoDate} onChange={(e) => setDraft({ ...draft, demoDate: e.target.value })} />
                   </div>
                   <div className="details-form__wide">
                     <label htmlFor="edit-demoServiceId" className="required">
@@ -472,6 +481,14 @@ export default function DemoTicketPage() {
           </div>
 
           <div className="ticket-grid__side">
+            {!LOCKED.has(ticket.status) && ticket.assignedTechnicianId && (
+              <DemoCompletionCard
+                ticketId={ticket.id}
+                customerPhone={ticket.customerPhone}
+                canRestartLocked={role === "admin" || role === "super_admin"}
+                onCompleted={load}
+              />
+            )}
             <section className="card" aria-labelledby="demo-status-heading">
               <h2 id="demo-status-heading">Status</h2>
               <form onSubmit={handleStatusChange} noValidate>
@@ -524,6 +541,14 @@ export default function DemoTicketPage() {
                     {ticket.assignedTechnicianId ? "Save assignment" : "Assign & notify"}
                   </button>
                 </form>
+              ) : role === "technician" && userId && !locked ? (
+                <SelfAssignControl
+                  endpoint={`/api/demo-tickets/${params.id}/assign-technician`}
+                  assignedTechnicianId={ticket.assignedTechnicianId}
+                  assignedTechnicianName={ticket.assignedTechnicianName}
+                  userId={userId}
+                  onChanged={load}
+                />
               ) : (
                 <p>{ticket.assignedTechnicianName ?? "Unassigned"}</p>
               )}

@@ -8,9 +8,11 @@ import { editTicketDetails } from "@/lib/tickets/edit-details";
 import { assertTicketAccess, AccessDeniedError } from "@/lib/auth/rbac";
 import { calculateBill } from "@/lib/billing/bill-calculation";
 import { hasUnconfirmedFailedNotification, needsOtpOverride } from "@/lib/notifications/alerts";
-import { hasActiveOtpAttempt } from "@/lib/delivery/otp";
+import { hasActiveOtpAttempt, MAX_RESENDS, otpAttemptState } from "@/lib/delivery/otp";
 import { correctionRetryHasFailed, hasFailedOtpSend } from "@/lib/delivery/override";
 import { lookupHistory } from "@/lib/tickets/history";
+
+const CUSTOMER_CONTACT_FIELDS = ["customerName", "customerPhone", "customerAltPhone"];
 
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
   const sessionOrResponse = await requireAuthenticatedSession(request);
@@ -61,6 +63,9 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   const otpLocked = await needsOtpOverride(ticket.id);
   const sendFailed = await hasFailedOtpSend(ticket.id);
   const canOverride = await correctionRetryHasFailed(ticket.id);
+  // How many more times the current code can be resent (owner request, 2026-12: up to 3).
+  const attempt = await otpAttemptState(ticket.id);
+  const resendsLeft = attempt.state === "active" ? Math.max(0, MAX_RESENDS - attempt.resendCount) : 0;
 
   // 006-dashboard-reporting FR-011: three more additive sections, same pattern as bill
   // above — Service History, WhatsApp Notification Log, and the OTP/override outcome.
@@ -127,7 +132,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     })),
     bill,
     notificationAlert: { failed: failedNotificationAlert },
-    delivery: { activeAttempt: activeOtpAttempt, locked: otpLocked, sendFailed, canOverride },
+    delivery: { activeAttempt: activeOtpAttempt, locked: otpLocked, sendFailed, canOverride, resendsLeft },
     serviceHistory,
     notificationLog,
     otpOutcome,
@@ -136,7 +141,6 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
 const EDIT_ERROR_STATUS: Record<string, number> = {
   ticket_locked: 409,
-  phone_locked_during_delivery: 409,
   missing_required_field: 400,
   invalid_field: 400,
 };
@@ -167,21 +171,23 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     throw err;
   }
 
-  if (caller.role === "technician") {
-    return NextResponse.json(
-      { error: { code: "forbidden", message: "Technicians/Demonstrators cannot edit ticket details." } },
-      { status: 403 },
-    );
-  }
-
   const payload = await request.json();
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return NextResponse.json({ error: { code: "invalid_body" } }, { status: 400 });
+  }
+
+  // A Technician/Demonstrator may correct the customer's name and phone numbers (e.g. at
+  // delivery, owner request 2026-12), but not the machine or issue details.
+  if (caller.role === "technician" && Object.keys(payload).some((k) => !CUSTOMER_CONTACT_FIELDS.includes(k))) {
+    return NextResponse.json(
+      { error: { code: "forbidden", message: "Technicians/Demonstrators can only edit the customer's name and phone numbers." } },
+      { status: 403 },
+    );
   }
 
   const result = await editTicketDetails(ticket, payload, caller.id);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: EDIT_ERROR_STATUS[result.error.code] ?? 400 });
   }
-  return NextResponse.json({ ticket: result.ticket });
+  return NextResponse.json({ ticket: result.ticket, codeSentTo: result.codeSentTo ?? null });
 }

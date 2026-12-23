@@ -92,10 +92,25 @@ describe("assigning a demo ticket notifies the technician on WhatsApp (008 US3)"
     expect(row.assignedTechnicianId).toBeNull();
   });
 
-  it("does not let a Technician assign", async () => {
-    const { ravi, assign } = await setup();
+  it("lets a Technician take an unassigned demo for themselves (no WhatsApp to them), but not assign anyone else", async () => {
+    const { ravi, imran, assign, ticket } = await setup();
     const techCookie = await loginAs(ravi.email, "Correct123!");
-    expect((await assign(ravi.id, techCookie)).status).toBe(404); // not assigned yet → not visible to them
+
+    const toOther = await assign(imran.id, techCookie);
+    expect(toOther.status).toBe(403);
+    expect((await toOther.json()).error.code).toBe("self_assign_only");
+
+    const take = await assign(ravi.id, techCookie);
+    expect(take.status).toBe(200);
+    const body = await take.json();
+    expect(body.ticket).toMatchObject({ assignedTechnicianId: ravi.id, status: "assigned" });
+    expect(body.whatsapp).toBe("not_sent");
+    expect(await demoMessages(ticket.id)).toEqual([]);
+
+    // Dropping it returns the demo to New.
+    const drop = await assign(null, techCookie);
+    expect(drop.status).toBe(200);
+    expect((await drop.json()).ticket).toMatchObject({ assignedTechnicianId: null, status: "new" });
   });
 
   it("resolves the short link to the ticket, via login when signed out", async () => {

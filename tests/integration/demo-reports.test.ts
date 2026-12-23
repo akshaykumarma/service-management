@@ -62,7 +62,7 @@ describe("demo tickets in Reports (post-008)", () => {
     const { a, foreign, cookie } = await setup();
     const res = await exportGET(jsonRequest("/api/reports/export?type=demo-details&format=xlsx", { cookie }));
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-disposition")).toMatch(/demo-tickets-report-\d{4}-\d{2}-\d{2}\.xlsx/);
+    expect(res.headers.get("content-disposition")).toMatch(/demo-tickets-report-\d{2}-\d{2}-\d{4}\.xlsx/);
 
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await res.arrayBuffer());

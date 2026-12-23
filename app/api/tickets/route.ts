@@ -102,6 +102,8 @@ export async function POST(request: NextRequest) {
         status: "open",
         createdBy: caller.id,
         createdAt: received.receivedAt,
+        // A ticket a Technician creates is theirs straight away (owner decision, 2026-12).
+        assignedTechnicianId: caller.role === "technician" ? caller.id : null,
       })
       .returning();
 

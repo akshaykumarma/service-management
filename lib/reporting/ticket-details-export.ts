@@ -140,7 +140,8 @@ export function demoTicketsTable(rows: DemoTicketDetailRow[]): ReportTable {
 }
 
 export function exportFilename(ext: "csv" | "xlsx" | "pdf", now: Date = new Date(), prefix = "tickets-report"): string {
-  return `${prefix}-${now.toISOString().slice(0, 10)}.${ext}`;
+  // dd-mm-yyyy (the app's date order; "/" isn't allowed in a file name).
+  return `${prefix}-${formatDate(now).replace(/\//g, "-")}.${ext}`;
 }
 
 export function reportTableToCsv(table: ReportTable): string {

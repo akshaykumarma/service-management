@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
 import { IconButton } from "@/components/action-icons";
+import SelfAssignControl from "@/components/self-assign-control";
 
 interface TicketDetail {
   id: string;
@@ -52,6 +53,8 @@ interface DeliveryState {
   locked: boolean;
   sendFailed: boolean;
   canOverride: boolean;
+  /** How many more times the current code can be resent (up to 3). */
+  resendsLeft?: number;
 }
 
 interface ServiceHistoryEntry {
@@ -92,7 +95,7 @@ const VERIFY_ERROR_MESSAGES: Record<string, string> = {
 };
 
 const RESEND_ERROR_MESSAGES: Record<string, string> = {
-  resend_already_used: "This attempt has already used its one resend.",
+  resend_already_used: "This code has already been resent 3 times.",
 };
 
 const CORRECT_PHONE_ERROR_MESSAGES: Record<string, string> = {
@@ -125,8 +128,6 @@ const DETAILS_LOCKED_STATUSES = new Set(["delivered", "cancelled"]);
 
 const EDIT_DETAILS_ERROR_MESSAGES: Record<string, string> = {
   ticket_locked: "Details can't be edited once a ticket is Delivered or Cancelled.",
-  phone_locked_during_delivery:
-    'A delivery code has been sent to the current phone number. Use "Correct phone & retry" in Delivery instead.',
   forbidden: "Your role can't edit ticket details.",
 };
 
@@ -181,9 +182,15 @@ export default function TicketDetailPage() {
   const [verifying, setVerifying] = useState(false);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
+  // Correcting the customer's name / mobile during delivery (owner request, 2026-12).
+  const [contactName, setContactName] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [savingContact, setSavingContact] = useState(false);
+  const [contactMessage, setContactMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [reinitiateError, setReinitiateError] = useState<string | null>(null);
   const [reinitiating, setReinitiating] = useState(false);
   const [role, setRole] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [correctedPhone, setCorrectedPhone] = useState("");
   const [correctPhoneError, setCorrectPhoneError] = useState<string | null>(null);
   const [correctingPhone, setCorrectingPhone] = useState(false);
@@ -234,6 +241,8 @@ export default function TicketDetailPage() {
     setTicket(body.ticket);
     setTaxRateInput(Number(body.ticket.taxRate).toString());
     setTechnicianSelection(body.ticket.assignedTechnicianId ?? "");
+    setContactName(body.ticket.customerName ?? "");
+    setContactPhone(body.ticket.customerPhone ?? "");
     if (lastLoadedStatus.current !== body.ticket.status) {
       lastLoadedStatus.current = body.ticket.status;
       setToStatus(body.ticket.status);
@@ -267,13 +276,15 @@ export default function TicketDetailPage() {
   useEffect(() => {
     fetch("/api/auth/session")
       .then((res) => res.json())
-      .then((body) => setRole(body.user?.role ?? null));
+      .then((body) => {
+        setRole(body.user?.role ?? null);
+        setUserId(body.user?.id ?? null);
+      });
   }, []);
 
   const isAdminOrAbove = role === "admin" || role === "super_admin";
-  // Assignment is the Service Manager's own action (post-007 product feedback) — a
-  // Technician sees who's assigned but never gets the picker to assign themselves or
-  // anyone else.
+  // Store Managers and above get the picker; a Technician gets SelfAssignControl instead
+  // (take an unassigned ticket or drop their own).
   const canAssignTechnician = role === "service_manager" || isAdminOrAbove;
 
   useEffect(() => {
@@ -363,6 +374,39 @@ export default function TicketDetailPage() {
     }
   }
 
+  async function handleSaveContact(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ticket) return;
+    setContactMessage(null);
+    const body: Record<string, string> = {};
+    if (contactName.trim() && contactName.trim() !== ticket.customerName) body.customerName = contactName.trim();
+    if (contactPhone.trim() && contactPhone.trim() !== ticket.customerPhone) body.customerPhone = contactPhone.trim();
+    if (Object.keys(body).length === 0) {
+      setContactMessage({ text: "Nothing to change.", ok: true });
+      return;
+    }
+    setSavingContact(true);
+    try {
+      const res = await fetch(`/api/tickets/${params.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setContactMessage({ text: json?.error?.message ?? "Could not save the customer's details.", ok: false });
+        return;
+      }
+      setContactMessage({
+        text: json?.codeSentTo ? `Saved. A new code was sent to ${json.codeSentTo}.` : "Customer details saved.",
+        ok: true,
+      });
+      await load();
+    } finally {
+      setSavingContact(false);
+    }
+  }
+
   async function handleResendCode() {
     setResendMessage(null);
     setResending(true);
@@ -370,6 +414,7 @@ export default function TicketDetailPage() {
       const res = await fetch(`/api/tickets/${params.id}/deliver/resend`, { method: "POST" });
       if (res.ok) {
         setResendMessage("A new code has been sent.");
+        await load();
         return;
       }
       const body = await res.json();
@@ -850,6 +895,14 @@ export default function TicketDetailPage() {
                     Save assignment
                   </button>
                 </form>
+              ) : role === "technician" && userId ? (
+                <SelfAssignControl
+                  endpoint={`/api/tickets/${params.id}/assign-technician`}
+                  assignedTechnicianId={ticket.assignedTechnicianId}
+                  assignedTechnicianName={ticket.assignedTechnicianName}
+                  userId={userId}
+                  onChanged={load}
+                />
               ) : (
                 <p>{ticket.assignedTechnicianName ?? "Unassigned"}</p>
               )}
@@ -919,8 +972,14 @@ export default function TicketDetailPage() {
                           </p>
                         )}
                         <div className="card__actions">
-                          <button type="button" onClick={handleResendCode} disabled={resending}>
-                            Resend code
+                          <button
+                            type="button"
+                            onClick={handleResendCode}
+                            disabled={resending || delivery?.resendsLeft === 0}
+                          >
+                            {delivery?.resendsLeft === undefined
+                              ? "Resend code"
+                              : `Resend code (${delivery.resendsLeft} left)`}
                           </button>
                           <button type="submit" disabled={verifying || !otpCode}>
                             Verify code
@@ -932,6 +991,40 @@ export default function TicketDetailPage() {
                           {resendMessage}
                         </p>
                       )}
+
+                      <div className="card__subsection" aria-labelledby="delivery-contact-heading">
+                        <h3 id="delivery-contact-heading">Customer details</h3>
+                        <p className="muted">
+                          Wrong name or number? Correct it here. Changing the mobile number sends a new code to it.
+                        </p>
+                        <form onSubmit={handleSaveContact} noValidate>
+                          <div>
+                            <label htmlFor="deliveryCustomerName">Customer name</label>
+                            <input
+                              id="deliveryCustomerName"
+                              value={contactName}
+                              onChange={(e) => setContactName(e.target.value)}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="deliveryCustomerPhone">Mobile number</label>
+                            <input
+                              id="deliveryCustomerPhone"
+                              inputMode="tel"
+                              value={contactPhone}
+                              onChange={(e) => setContactPhone(e.target.value)}
+                            />
+                          </div>
+                          {contactMessage && (
+                            <p role={contactMessage.ok ? "status" : "alert"} className={contactMessage.ok ? "muted" : "form-error"}>
+                              {contactMessage.text}
+                            </p>
+                          )}
+                          <button type="submit" disabled={savingContact || !contactName.trim() || !contactPhone.trim()}>
+                            {contactPhone.trim() !== ticket.customerPhone ? "Save & send code" : "Save"}
+                          </button>
+                        </form>
+                      </div>
                     </>
                   ))}
 

@@ -72,6 +72,8 @@ export const DEMO_BOARD: BoardConfig = {
   transitionErrorMessages: {
     ...COMMON_TRANSITION_ERRORS,
     technician_required: "Choose who is giving the demo (Demoed by) on the demo ticket's page to move it to Assigned.",
+    otp_required:
+      "Open the demo ticket and use Complete demo: the customer confirms with a code sent to their WhatsApp.",
   },
   ticketsHeading: "Demo tickets",
   technicianLabel: "Demoed by",

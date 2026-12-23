@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { formatDateTime } from "@/lib/format/date";
 
 interface TemplateEditorState {
   approved: { body: string; metaTemplateName: string | null; updatedAt: string | null };
@@ -89,7 +90,7 @@ const emptyByType = <T,>(value: T) => Object.fromEntries(TEMPLATE_TYPES.map((t) 
 
 function formatWhen(iso: string | null | undefined) {
   if (!iso) return null;
-  return new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  return formatDateTime(iso);
 }
 
 export default function TemplatesPage() {

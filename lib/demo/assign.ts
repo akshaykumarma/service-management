@@ -81,6 +81,8 @@ export async function assignDemoTechnician(
   });
 
   if (!technician) return { ticket: updated, whatsapp: "not_sent" };
+  // A technician who took the ticket themselves doesn't need to be told about it.
+  if (technician.id === actorId) return { ticket: updated, whatsapp: "not_sent" };
   // Technician messages are switched off by default to save cost (WHATSAPP_MESSAGES).
   if (!isWhatsAppMessageEnabled("demo_assignment")) return { ticket: updated, whatsapp: "not_sent" };
   if (!technician.phone) return { ticket: updated, whatsapp: "no_phone" };

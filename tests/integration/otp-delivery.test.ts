@@ -96,7 +96,8 @@ describe("Mandatory OTP-verified delivery (User Story 3)", () => {
     expect(rowsAfterResend).toHaveLength(2);
     const newRow = rowsAfterResend.find((r) => r.id !== original.id)!;
     expect(newRow.failedAttempts).toBe(1);
-    expect(newRow.resendUsed).toBe(true);
+    expect(newRow.resendCount).toBe(1);
+    expect(newRow.resendUsed).toBe(false); // 2 more resends left
 
     // The original code no longer works: after the resend it's superseded (by recency),
     // so verify checks against the new row, and the wrong code below is off that new
