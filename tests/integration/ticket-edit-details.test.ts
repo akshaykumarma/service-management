@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { resetDb } from "../helpers/db";
 import { createStore, createTicket, createUser } from "../helpers/factories";
 import { jsonRequest, loginAs } from "../helpers/http";
 import { PATCH as ticketPATCH } from "@/app/api/tickets/[id]/route";
 import { GET as auditTrailGET } from "@/app/api/tickets/[id]/audit-trail/route";
 import { db } from "@/lib/db/client";
-import { customers, tickets } from "@/lib/db/schema";
+import { customers, statusHistory, tickets } from "@/lib/db/schema";
 
 async function patch(ticketId: string, cookie: string, body: unknown) {
   return ticketPATCH(jsonRequest(`/api/tickets/${ticketId}`, { method: "PATCH", cookie, body }), { params: { id: ticketId } });
@@ -68,14 +68,38 @@ describe("editing a ticket's intake details (post-v1 product feedback)", () => {
     expect((await res.json()).error.code).toBe("invalid_field");
   });
 
-  it("locks the details once a ticket is Delivered or Cancelled", async () => {
-    for (const status of ["delivered", "cancelled"] as const) {
-      await resetDb();
-      const { cookie, ticket } = await setup(status);
-      const res = await patch(ticket.id, cookie, { issueDescription: "Changed" });
-      expect(res.status).toBe(409);
-      expect((await res.json()).error.code).toBe("ticket_locked");
-    }
+  it("keeps a Delivered ticket editable, but locks a Cancelled one", async () => {
+    const delivered = await setup("delivered");
+    const ok = await patch(delivered.ticket.id, delivered.cookie, { customerName: "Corrected After Delivery" });
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).ticket.customerName).toBe("Corrected After Delivery");
+
+    await resetDb();
+    const cancelled = await setup("cancelled");
+    const res = await patch(cancelled.ticket.id, cancelled.cookie, { issueDescription: "Changed" });
+    expect(res.status).toBe(409);
+    expect((await res.json()).error.code).toBe("ticket_locked");
+  });
+
+  it("edits the received date (moving the first history entry with it), refusing a future date", async () => {
+    const { cookie, ticket } = await setup();
+    const res = await patch(ticket.id, cookie, { receivedDate: "2026-11-02" });
+    expect(res.status).toBe(200);
+    const [row] = await db.select().from(tickets).where(eq(tickets.id, ticket.id));
+    const istDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(row.createdAt);
+    expect(istDate).toBe("2026-11-02");
+    const [first] = await db
+      .select()
+      .from(statusHistory)
+      .where(and(eq(statusHistory.ticketId, ticket.id), isNull(statusHistory.fromStatus)));
+    if (first) expect(first.createdAt.getTime()).toBe(row.createdAt.getTime());
+
+    const future = await patch(ticket.id, cookie, { receivedDate: "2999-01-01" });
+    expect(future.status).toBe(400);
+    expect((await future.json()).error.code).toBe("received_date_in_future");
+
+    // Sending the same date again changes nothing.
+    expect((await patch(ticket.id, cookie, { receivedDate: "2026-11-02" })).status).toBe(200);
   });
 
   it("forbids a Technician from editing", async () => {

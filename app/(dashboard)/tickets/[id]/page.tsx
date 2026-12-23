@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
 import { IconButton } from "@/components/action-icons";
+import DateInput from "@/components/date-input";
+import { todayInBusinessTimeZone } from "@/lib/tickets/received-date";
 import SelfAssignControl from "@/components/self-assign-control";
 
 interface TicketDetail {
@@ -124,10 +126,17 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 // Mirrors lib/tickets/edit-details.ts: closed tickets' intake details are locked.
-const DETAILS_LOCKED_STATUSES = new Set(["delivered", "cancelled"]);
+// Only Cancelled tickets are closed to edits; Delivered ones can still be corrected.
+const DETAILS_LOCKED_STATUSES = new Set(["cancelled"]);
+
+/** A timestamp's calendar date in the stores' time zone, as YYYY-MM-DD. */
+const istDate = (value: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
 
 const EDIT_DETAILS_ERROR_MESSAGES: Record<string, string> = {
-  ticket_locked: "Details can't be edited once a ticket is Delivered or Cancelled.",
+  ticket_locked: "Details can't be edited once a ticket is Cancelled.",
+  invalid_received_date: "Enter a valid received date.",
+  received_date_in_future: "The received date can't be in the future.",
   forbidden: "Your role can't edit ticket details.",
 };
 
@@ -146,6 +155,8 @@ type DetailsDraft = {
   machineModel: string;
   serialNumber: string;
   issueDescription: string;
+  /** YYYY-MM-DD, in the stores' time zone. */
+  receivedDate: string;
 };
 
 type Tab = "overview" | "billing" | "activity";
@@ -614,6 +625,7 @@ export default function TicketDetailPage() {
       machineModel: ticket.machineModel,
       serialNumber: ticket.serialNumber ?? "",
       issueDescription: ticket.issueDescription,
+      receivedDate: istDate(ticket.createdAt),
     });
     setEditingDetails(true);
   }
@@ -820,6 +832,18 @@ export default function TicketDetailPage() {
                       readOnly={machineFieldsReadOnly}
                       value={detailsDraft.serialNumber}
                       onChange={(e) => setDetailsDraft({ ...detailsDraft, serialNumber: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="editReceivedDate" className="required">
+                      Received date
+                    </label>
+                    <DateInput
+                      id="editReceivedDate"
+                      value={detailsDraft.receivedDate}
+                      max={todayInBusinessTimeZone()}
+                      disabled={machineFieldsReadOnly}
+                      onChange={(e) => setDetailsDraft({ ...detailsDraft, receivedDate: e.target.value })}
                     />
                   </div>
                   <div className="details-form__wide">
