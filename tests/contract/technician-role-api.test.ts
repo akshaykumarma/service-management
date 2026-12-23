@@ -116,28 +116,43 @@ describe("Technician role (post-007 product feedback)", () => {
     expect((await unassignRes.json()).ticket.assignedTechnicianId).toBeNull();
   });
 
-  it("403s a Technician attempting to assign a ticket themselves", async () => {
+  it("lets a Technician take an unassigned ticket and drop it, but never assign anyone else or take another's", async () => {
     const store = await createStore();
     const sm = await createUser({ role: "service_manager", storeIds: [store.id] });
     const technician = await createUser({ role: "technician", storeIds: [store.id], password: "Correct123!" });
+    const otherTech = await createUser({ role: "technician", storeIds: [store.id] });
     const technicianCookie = await loginAs(technician.email, "Correct123!");
     const ticket = await createTicket({ storeId: store.id, createdBy: sm.id, status: "in_progress" });
+    const othersTicket = await createTicket({ storeId: store.id, createdBy: sm.id, status: "in_progress", assignedTechnicianId: otherTech.id });
 
-    const res = await assignTechnicianPATCH(
-      jsonRequest(`/api/tickets/${ticket.id}/assign-technician`, {
-        method: "PATCH",
-        cookie: technicianCookie,
-        body: { technicianId: technician.id },
-      }),
-      { params: { id: ticket.id } },
-    );
-    expect(res.status).toBe(403);
+    const assign = (id: string, technicianId: string | null) =>
+      assignTechnicianPATCH(
+        jsonRequest(`/api/tickets/${id}/assign-technician`, { method: "PATCH", cookie: technicianCookie, body: { technicianId } }),
+        { params: { id } },
+      );
+
+    // Assigning someone else is refused.
+    const toOther = await assign(ticket.id, otherTech.id);
+    expect(toOther.status).toBe(403);
+    expect((await toOther.json()).error.code).toBe("self_assign_only");
+
+    // Taking an unassigned ticket, then dropping it, works.
+    const take = await assign(ticket.id, technician.id);
+    expect(take.status).toBe(200);
+    expect((await take.json()).ticket.assignedTechnicianId).toBe(technician.id);
+    const drop = await assign(ticket.id, null);
+    expect(drop.status).toBe(200);
+    expect((await drop.json()).ticket.assignedTechnicianId).toBeNull();
+
+    // Another technician's ticket is invisible to them (404), so it can't be taken.
+    expect((await assign(othersTicket.id, technician.id)).status).toBe(404);
   });
 
-  it("grants a Technician access only to their assigned ticket, 404ing every other ticket in their own store", async () => {
+  it("grants a Technician their own and unassigned tickets, 404ing another technician's ticket in their store", async () => {
     const store = await createStore();
     const sm = await createUser({ role: "service_manager", storeIds: [store.id] });
     const technician = await createUser({ role: "technician", storeIds: [store.id], password: "Correct123!" });
+    const otherTech = await createUser({ role: "technician", storeIds: [store.id] });
     const technicianCookie = await loginAs(technician.email, "Correct123!");
 
     const assignedTicket = await createTicket({
@@ -146,25 +161,27 @@ describe("Technician role (post-007 product feedback)", () => {
       status: "in_progress",
       assignedTechnicianId: technician.id,
     });
-    const otherTicket = await createTicket({ storeId: store.id, createdBy: sm.id, status: "in_progress" });
-
-    const assignedRes = await ticketGET(jsonRequest(`/api/tickets/${assignedTicket.id}`, { cookie: technicianCookie }), {
-      params: { id: assignedTicket.id },
+    const unassignedTicket = await createTicket({ storeId: store.id, createdBy: sm.id, status: "in_progress" });
+    const othersTicket = await createTicket({
+      storeId: store.id,
+      createdBy: sm.id,
+      status: "in_progress",
+      assignedTechnicianId: otherTech.id,
     });
+
+    const get = (id: string) => ticketGET(jsonRequest(`/api/tickets/${id}`, { cookie: technicianCookie }), { params: { id } });
+    const assignedRes = await get(assignedTicket.id);
     expect(assignedRes.status).toBe(200);
-    const assignedBody = await assignedRes.json();
-    expect(assignedBody.ticket.assignedTechnicianId).toBe(technician.id);
-
-    const otherRes = await ticketGET(jsonRequest(`/api/tickets/${otherTicket.id}`, { cookie: technicianCookie }), {
-      params: { id: otherTicket.id },
-    });
-    expect(otherRes.status).toBe(404);
+    expect((await assignedRes.json()).ticket.assignedTechnicianId).toBe(technician.id);
+    expect((await get(unassignedTicket.id)).status).toBe(200);
+    expect((await get(othersTicket.id)).status).toBe(404);
   });
 
-  it("board list for a Technician returns only tickets assigned to them", async () => {
+  it("board list for a Technician returns their own and unassigned tickets, not another technician's", async () => {
     const store = await createStore();
     const sm = await createUser({ role: "service_manager", storeIds: [store.id] });
     const technician = await createUser({ role: "technician", storeIds: [store.id], password: "Correct123!" });
+    const otherTech = await createUser({ role: "technician", storeIds: [store.id] });
     const technicianCookie = await loginAs(technician.email, "Correct123!");
 
     const assignedTicket = await createTicket({
@@ -173,12 +190,13 @@ describe("Technician role (post-007 product feedback)", () => {
       status: "in_progress",
       assignedTechnicianId: technician.id,
     });
-    await createTicket({ storeId: store.id, createdBy: sm.id, status: "in_progress" });
+    const unassignedTicket = await createTicket({ storeId: store.id, createdBy: sm.id, status: "in_progress" });
+    await createTicket({ storeId: store.id, createdBy: sm.id, status: "in_progress", assignedTechnicianId: otherTech.id });
 
     const res = await ticketsGET(jsonRequest("/api/tickets", { cookie: technicianCookie }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.tickets.map((t: { id: string }) => t.id)).toEqual([assignedTicket.id]);
+    expect(body.tickets.map((t: { id: string }) => t.id).sort()).toEqual([assignedTicket.id, unassignedTicket.id].sort());
   });
 
   it("restricts a Technician's status transitions the same way as a Service Manager (no cancel, no backward move off Delivered)", async () => {

@@ -13,7 +13,7 @@ const ids = async (res: Response) => (await res.json()).tickets.map((t: { id: st
 describe("Demo Board data and status moves (008 US2)", () => {
   beforeEach(resetDb);
 
-  it("scopes the board like the Service Board: own store for a Service Manager, own assignments for a Technician", async () => {
+  it("scopes the board like the Service Board: own store for a Service Manager, own + unassigned for a Technician", async () => {
     const storeA = await createStore();
     const storeB = await createStore();
     const smA = await createUser({ role: "service_manager", storeIds: [storeA.id], password: "Correct123!" });
@@ -28,8 +28,13 @@ describe("Demo Board data and status moves (008 US2)", () => {
     expect(smIds.sort()).toEqual([mine.id, unassigned.id].sort());
     expect(smIds).not.toContain(foreign.id);
 
+    const otherTech = await createUser({ role: "technician", storeIds: [storeA.id] });
+    const theirs = await createDemoTicket({ storeId: storeA.id, createdBy: smA.id, status: "assigned", assignedTechnicianId: otherTech.id });
+
     const techIds = await ids(await listGET(jsonRequest("/api/demo-tickets", { cookie: await loginAs(tech.email, "Correct123!") })));
-    expect(techIds).toEqual([mine.id]);
+    expect(techIds.sort()).toEqual([mine.id, unassigned.id].sort());
+    expect(techIds).not.toContain(theirs.id);
+    expect(techIds).not.toContain(foreign.id);
   });
 
   it("shows Completed demos only for the current month and hides Cancelled unless asked", async () => {

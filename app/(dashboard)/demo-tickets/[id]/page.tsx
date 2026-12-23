@@ -5,6 +5,7 @@ import { useBreadcrumbLabel } from "@/components/breadcrumbs";
 import { useParams } from "next/navigation";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
+import SelfAssignControl from "@/components/self-assign-control";
 
 interface DemoTicketDetail {
   id: string;
@@ -112,6 +113,7 @@ export default function DemoTicketPage() {
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [role, setRole] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [tab, setTab] = useState<"overview" | "activity">("overview");
 
   const [toStatus, setToStatus] = useState("");
@@ -159,7 +161,10 @@ export default function DemoTicketPage() {
   useEffect(() => {
     fetch("/api/auth/session")
       .then((res) => res.json())
-      .then((body) => setRole(body.user?.role ?? null));
+      .then((body) => {
+        setRole(body.user?.role ?? null);
+        setUserId(body.user?.id ?? null);
+      });
     fetch("/api/catalogue/demo-services")
       .then((res) => (res.ok ? res.json() : { demoServices: [] }))
       .then((body) => setDemoServices(body.demoServices));
@@ -524,6 +529,14 @@ export default function DemoTicketPage() {
                     {ticket.assignedTechnicianId ? "Save assignment" : "Assign & notify"}
                   </button>
                 </form>
+              ) : role === "technician" && userId && !locked ? (
+                <SelfAssignControl
+                  endpoint={`/api/demo-tickets/${params.id}/assign-technician`}
+                  assignedTechnicianId={ticket.assignedTechnicianId}
+                  assignedTechnicianName={ticket.assignedTechnicianName}
+                  userId={userId}
+                  onChanged={load}
+                />
               ) : (
                 <p>{ticket.assignedTechnicianName ?? "Unassigned"}</p>
               )}

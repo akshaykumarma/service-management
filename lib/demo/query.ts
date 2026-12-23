@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, ilike, inArray, lte, ne } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { demoTickets, demoTicketStatusHistory, stores, users } from "@/lib/db/schema";
 import { getScopedStoreIds } from "@/lib/auth/rbac";
@@ -32,7 +32,10 @@ export async function queryScopedDemoTickets(caller: SessionUser, filters: DemoT
   } else if (filters.storeIds?.length) {
     conditions.push(inArray(demoTickets.storeId, filters.storeIds));
   }
-  if (caller.role === "technician") conditions.push(eq(demoTickets.assignedTechnicianId, caller.id));
+  // Technician: own tickets plus unassigned ones (to pick up) — see lib/auth/rbac.ts.
+  if (caller.role === "technician") {
+    conditions.push(or(eq(demoTickets.assignedTechnicianId, caller.id), isNull(demoTickets.assignedTechnicianId))!);
+  }
 
   if (filters.statuses?.length) conditions.push(inArray(demoTickets.status, filters.statuses));
   else if (!filters.includeCancelled) conditions.push(ne(demoTickets.status, "cancelled"));

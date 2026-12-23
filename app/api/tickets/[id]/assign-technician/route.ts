@@ -4,13 +4,12 @@ import { db } from "@/lib/db/client";
 import { tickets, userStores, users } from "@/lib/db/schema";
 import { requireAuthenticatedSession } from "@/lib/auth/require-session";
 import { requireSameOrigin } from "@/lib/auth/csrf";
-import { assertAccess, AccessDeniedError } from "@/lib/auth/rbac";
+import { assertTicketAccess, AccessDeniedError, technicianAssignmentError } from "@/lib/auth/rbac";
 
 /**
- * Sets (or clears, with technicianId: null) the one Technician assigned to this ticket —
- * the Service Manager's own action per the exact request ("assigned to him by the
- * service manager"), so a Technician may not assign themselves or anyone else
- * (store-scope alone would otherwise let a Technician already in this store call this).
+ * Sets (or clears, with technicianId: null) the one Technician assigned to this ticket.
+ * Store Managers and above assign anyone in the store; a Technician may only take an
+ * unassigned ticket or drop their own (technicianAssignmentError).
  */
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   const csrfResponse = requireSameOrigin(request);
@@ -27,7 +26,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   }
 
   try {
-    await assertAccess(caller, ticket.storeId);
+    await assertTicketAccess(caller, ticket);
   } catch (err) {
     if (err instanceof AccessDeniedError) {
       return NextResponse.json({ error: { code: "not_found", message: "No such ticket." } }, { status: 404 });
@@ -35,14 +34,19 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     throw err;
   }
 
-  if (caller.role === "technician") {
+  const { technicianId } = await request.json();
+
+  if (technicianAssignmentError(caller, ticket.assignedTechnicianId, technicianId ?? null)) {
     return NextResponse.json(
-      { error: { code: "forbidden", message: "Technicians/Demonstrators cannot assign tickets." } },
+      {
+        error: {
+          code: "self_assign_only",
+          message: "A Technician/Demonstrator can only assign an unassigned ticket to themselves, or unassign themselves.",
+        },
+      },
       { status: 403 },
     );
   }
-
-  const { technicianId } = await request.json();
 
   if (technicianId !== null && technicianId !== undefined) {
     const rows = await db

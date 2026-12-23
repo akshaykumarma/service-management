@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import SearchableSelect from "@/components/searchable-select";
 import { IconButton } from "@/components/action-icons";
+import SelfAssignControl from "@/components/self-assign-control";
 
 interface TicketDetail {
   id: string;
@@ -184,6 +185,7 @@ export default function TicketDetailPage() {
   const [reinitiateError, setReinitiateError] = useState<string | null>(null);
   const [reinitiating, setReinitiating] = useState(false);
   const [role, setRole] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [correctedPhone, setCorrectedPhone] = useState("");
   const [correctPhoneError, setCorrectPhoneError] = useState<string | null>(null);
   const [correctingPhone, setCorrectingPhone] = useState(false);
@@ -267,13 +269,15 @@ export default function TicketDetailPage() {
   useEffect(() => {
     fetch("/api/auth/session")
       .then((res) => res.json())
-      .then((body) => setRole(body.user?.role ?? null));
+      .then((body) => {
+        setRole(body.user?.role ?? null);
+        setUserId(body.user?.id ?? null);
+      });
   }, []);
 
   const isAdminOrAbove = role === "admin" || role === "super_admin";
-  // Assignment is the Service Manager's own action (post-007 product feedback) — a
-  // Technician sees who's assigned but never gets the picker to assign themselves or
-  // anyone else.
+  // Store Managers and above get the picker; a Technician gets SelfAssignControl instead
+  // (take an unassigned ticket or drop their own).
   const canAssignTechnician = role === "service_manager" || isAdminOrAbove;
 
   useEffect(() => {
@@ -850,6 +854,14 @@ export default function TicketDetailPage() {
                     Save assignment
                   </button>
                 </form>
+              ) : role === "technician" && userId ? (
+                <SelfAssignControl
+                  endpoint={`/api/tickets/${params.id}/assign-technician`}
+                  assignedTechnicianId={ticket.assignedTechnicianId}
+                  assignedTechnicianName={ticket.assignedTechnicianName}
+                  userId={userId}
+                  onChanged={load}
+                />
               ) : (
                 <p>{ticket.assignedTechnicianName ?? "Unassigned"}</p>
               )}

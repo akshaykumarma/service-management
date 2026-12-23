@@ -71,16 +71,20 @@ describe("demo ticket page API (008 US5)", () => {
     expect((await unknown.json()).error.code).toBe("invalid_field");
   });
 
-  it("lets an assigned Technician view but not edit or reassign", async () => {
+  it("lets an assigned Technician view and drop the ticket, but not edit it or give it to someone else", async () => {
     const { store, cookie, ticket, params } = await setup();
     const tech = await createUser({ role: "technician", storeIds: [store.id], password: "Correct123!" });
     await assignPATCH(jsonRequest(`/api/demo-tickets/${ticket.id}/assign-technician`, { method: "PATCH", cookie, body: { technicianId: tech.id } }), params);
     const techCookie = await loginAs(tech.email, "Correct123!");
     expect((await detailGET(jsonRequest(`/api/demo-tickets/${ticket.id}`, { cookie: techCookie }), params)).status).toBe(200);
     expect((await detailPATCH(jsonRequest(`/api/demo-tickets/${ticket.id}`, { method: "PATCH", cookie: techCookie, body: { invoiceNumber: "Y" } }), params)).status).toBe(403);
+    const other = await createUser({ role: "technician", storeIds: [store.id] });
+    expect(
+      (await assignPATCH(jsonRequest(`/api/demo-tickets/${ticket.id}/assign-technician`, { method: "PATCH", cookie: techCookie, body: { technicianId: other.id } }), params)).status,
+    ).toBe(403);
     expect(
       (await assignPATCH(jsonRequest(`/api/demo-tickets/${ticket.id}/assign-technician`, { method: "PATCH", cookie: techCookie, body: { technicianId: null } }), params)).status,
-    ).toBe(403);
+    ).toBe(200);
   });
 });
 
