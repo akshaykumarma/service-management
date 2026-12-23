@@ -4,7 +4,7 @@
  * readers and tests still find "Edit", "Deactivate" and so on.
  */
 
-type IconName = "edit" | "trash" | "deactivate" | "activate" | "remove-person";
+type IconName = "edit" | "trash" | "deactivate" | "activate" | "remove-person" | "check" | "close";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   // pencil
@@ -37,6 +37,10 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="m8 12 3 3 5-6" />
     </>
   ),
+  // tick (save)
+  check: <path d="m5 12 5 5L20 7" />,
+  // cross (cancel)
+  close: <path d="M6 6l12 12M18 6 6 18" />,
   // person with a minus
   "remove-person": (
     <>
@@ -72,18 +76,26 @@ export function IconButton({
   onClick,
   disabled,
   danger,
+  primary,
+  submitForm,
 }: {
   icon: IconName;
   label: string;
-  onClick: () => void;
+  onClick?: () => void;
   disabled?: boolean;
   /** Red on hover — for removing/deleting. */
   danger?: boolean;
+  /** Filled — for the confirming action (e.g. save). */
+  primary?: boolean;
+  /** Submits the form with this id (the button can sit outside the form). */
+  submitForm?: string;
 }) {
+  const className = ["icon-button", danger && "icon-button--danger", primary && "icon-button--primary"].filter(Boolean).join(" ");
   return (
     <button
-      type="button"
-      className={danger ? "icon-button icon-button--danger" : "icon-button"}
+      type={submitForm ? "submit" : "button"}
+      form={submitForm}
+      className={className}
       aria-label={label}
       title={label}
       onClick={onClick}
