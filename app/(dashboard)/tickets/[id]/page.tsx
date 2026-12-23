@@ -198,6 +198,7 @@ export default function TicketDetailPage() {
   const [overrideError, setOverrideError] = useState<string | null>(null);
   const [overriding, setOverriding] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [toStatus, setToStatus] = useState("");
   const [comment, setComment] = useState("");
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -232,11 +233,23 @@ export default function TicketDetailPage() {
   const [auditTrail, setAuditTrail] = useState<AuditTrailEntry[]>([]);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/tickets/${params.id}`);
+    let res: Response;
+    try {
+      res = await fetch(`/api/tickets/${params.id}`);
+    } catch {
+      setLoadError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
     if (res.status === 404) {
       setNotFound(true);
       return;
     }
+    if (!res.ok) {
+      // Never sit on "Loading…" forever: say the ticket couldn't be loaded.
+      setLoadError(`This ticket couldn't be loaded (server error ${res.status}). Try again, or tell your administrator.`);
+      return;
+    }
+    setLoadError(null);
     const body = await res.json();
     setTicket(body.ticket);
     setTaxRateInput(Number(body.ticket.taxRate).toString());
@@ -640,6 +653,18 @@ export default function TicketDetailPage() {
     );
   }
 
+  if (!ticket && loadError) {
+    return (
+      <main>
+        <p role="alert" className="form-error">
+          {loadError}
+        </p>
+        <button type="button" onClick={() => load()}>
+          Try again
+        </button>
+      </main>
+    );
+  }
   if (!ticket) {
     return (
       <main>

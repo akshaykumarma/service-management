@@ -116,6 +116,7 @@ export default function DemoTicketPage() {
   const [demoHistory, setDemoHistory] = useState<DemoHistory | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [tab, setTab] = useState<"overview" | "activity">("overview");
@@ -139,11 +140,23 @@ export default function DemoTicketPage() {
   const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/demo-tickets/${params.id}`);
+    let res: Response;
+    try {
+      res = await fetch(`/api/demo-tickets/${params.id}`);
+    } catch {
+      setLoadError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
     if (res.status === 404) {
       setNotFound(true);
       return;
     }
+    if (!res.ok) {
+      // Never sit on "Loading…" forever: say the ticket couldn't be loaded.
+      setLoadError(`This ticket couldn't be loaded (server error ${res.status}). Try again, or tell your administrator.`);
+      return;
+    }
+    setLoadError(null);
     const body = await res.json();
     setTicket(body.ticket);
     setDemoHistory(body.demoHistory);
@@ -297,6 +310,18 @@ export default function DemoTicketPage() {
     return (
       <main>
         <p>No such demo ticket.</p>
+      </main>
+    );
+  }
+  if (!ticket && loadError) {
+    return (
+      <main>
+        <p role="alert" className="form-error">
+          {loadError}
+        </p>
+        <button type="button" onClick={() => load()}>
+          Try again
+        </button>
       </main>
     );
   }
